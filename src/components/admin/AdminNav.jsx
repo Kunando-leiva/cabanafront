@@ -1,9 +1,8 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { FaHome, FaBed, FaCalendarAlt, FaImages, FaSignOutAlt } from 'react-icons/fa';
+import { Link, useLocation } from 'react-router-dom';
+import { FaHome, FaBed, FaCalendarAlt, FaImages } from 'react-icons/fa';
 
 export default function AdminNav() {
   const location = useLocation();
-  const navigate = useNavigate();
 
   const navItems = [
     { path: '/admin/Dashboard', name: 'Inicio', icon: <FaHome /> },
