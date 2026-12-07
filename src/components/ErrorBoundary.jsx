@@ -138,7 +138,7 @@ export default class ErrorBoundary extends Component {
   };
 
   renderErrorDetails = () => {
-    const { error, errorInfo, componentName, timestamp, componentStack } = this.state;
+    const { error, componentName, timestamp, componentStack } = this.state;
     const diagnostics = this.diagnoseDOMError(error);
     
     return (
