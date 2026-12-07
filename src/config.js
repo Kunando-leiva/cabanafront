@@ -63,7 +63,7 @@ export const getOccupiedDates = async (cabanaId = null) => {
     return fechas;
     
   } catch (error) {
-    return [];
+    throw new Error(error.message || 'No se pudo verificar la disponibilidad. Intenta nuevamente.');
   }
 };
 
