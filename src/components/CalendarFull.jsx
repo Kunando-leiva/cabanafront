@@ -17,7 +17,6 @@ const CalendarFull = ({
 }) => {
   const [dateRange, setDateRange] = useState([null, null]);
   const [occupiedNights, setOccupiedNights] = useState([]);
-  const [checkInDays, setCheckInDays] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
@@ -65,35 +64,15 @@ const CalendarFull = ({
         if (!isMounted.current) return;
         
         if (Array.isArray(occupiedData) && occupiedData.length > 0) {
-          console.log(`📊 ${occupiedData.length} fechas ocupadas:`, occupiedData);
-          
-          // Procesar para identificar check-ins
-          const noches = new Set(occupiedData);
-          const checkIns = new Set();
-          
-          occupiedData.sort().forEach((fecha, index, array) => {
-            const fechaDate = new Date(fecha + 'T12:00:00Z');
-            const diaAnterior = new Date(fechaDate);
-            diaAnterior.setDate(diaAnterior.getDate() - 1);
-            const diaAnteriorStr = diaAnterior.toISOString().split('T')[0];
-            
-            if (!array.includes(diaAnteriorStr)) {
-              checkIns.add(fecha);
-              noches.delete(fecha);
-              console.log(`🔓 Día de check-in detectado: ${fecha}`);
-            }
-          });
-          
-          console.log('📊 RESULTADO FINAL:');
-          console.log('   - Noches ocupadas:', Array.from(noches).sort());
-          console.log('   - Días check-in:', Array.from(checkIns).sort());
-          
-          setOccupiedNights(Array.from(noches));
-          setCheckInDays(Array.from(checkIns));
-          
+          // El backend ya devuelve las noches ocupadas desde check-in
+          // hasta la noche anterior al check-out. No inferimos check-ins
+          // a partir de fechas consecutivas: eso liberaba por error
+          // la primera noche de cada bloque de ocupación.
+          const noches = [...new Set(occupiedData)].sort();
+          console.log(`📊 ${noches.length} noches ocupadas:`, noches);
+          setOccupiedNights(noches);
         } else {
           setOccupiedNights([]);
-          setCheckInDays([]);
         }
         
       } catch (err) {
@@ -215,8 +194,6 @@ const CalendarFull = ({
     
     if (occupiedNights.includes(dateStr)) {
       classes.push('occupied-night');
-    } else if (checkInDays.includes(dateStr)) {
-      classes.push('checkin-day');
     }
     
     if (dateRange[0] && dateRange[1]) {
@@ -310,7 +287,7 @@ const CalendarFull = ({
           </div>
           <div className="d-flex align-items-center">
             <div className="legend-color legend-checkin"></div>
-            <span>Día de salida (disponible)</span>
+            <span>Check-out disponible</span>
           </div>
           <div className="d-flex align-items-center">
             <div className="legend-color legend-selected"></div>
