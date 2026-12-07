@@ -631,9 +631,15 @@ const CrearReservaAdmin = () => {
                   disabled={loading.form || !formData.cabanaId}
                 >
                   <option value="noche">Alojamiento por noche</option>
-                  {cabanas.find((item) => item._id === formData.cabanaId)?.alquilerDiurno?.habilitado && (
-                    <option value="dia">Alquiler por día</option>
-                  )}
+                  <option
+                    value="dia"
+                    disabled={!cabanas.find((item) => item._id === formData.cabanaId)?.alquilerDiurno?.habilitado}
+                  >
+                    Alquiler por día
+                    {!cabanas.find((item) => item._id === formData.cabanaId)?.alquilerDiurno?.habilitado
+                      ? ' (configurar en Editar cabaña)'
+                      : ''}
+                  </option>
                 </Form.Select>
                 <Form.Label>Seleccionar {tipoReserva === 'dia' ? 'día' : 'fechas'} <span className="text-danger">*</span></Form.Label>
                 <CalendarFull
