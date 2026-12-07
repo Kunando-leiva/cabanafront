@@ -230,8 +230,10 @@ export default function ReservasAdmin() {
                               <div className="text-muted">
                                 al {formatDate(reserva.fechaFin)}
                               </div>
-                              <small className="text-info">
-                                {Math.ceil((new Date(reserva.fechaFin) - new Date(reserva.fechaInicio)) / (1000 * 60 * 60 * 24))} noches
+                              <small className={reserva.tipoReserva === 'dia' ? 'text-warning fw-semibold' : 'text-info'}>
+                                {reserva.tipoReserva === 'dia'
+                                  ? `Alquiler por día · ${reserva.horaInicio || ''} a ${reserva.horaFin || ''}`
+                                  : `${Math.ceil((new Date(reserva.fechaFin) - new Date(reserva.fechaInicio)) / (1000 * 60 * 60 * 24))} noches`}
                               </small>
                             </td>
                             <td>
