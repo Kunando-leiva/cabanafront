@@ -286,10 +286,6 @@ const CalendarFull = ({
             <span>Noche ocupada</span>
           </div>
           <div className="d-flex align-items-center">
-            <div className="legend-color legend-checkin"></div>
-            <span>Check-out disponible</span>
-          </div>
-          <div className="d-flex align-items-center">
             <div className="legend-color legend-selected"></div>
             <span>Seleccionado</span>
           </div>
