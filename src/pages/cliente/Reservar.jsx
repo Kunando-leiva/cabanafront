@@ -401,7 +401,7 @@ const renderDesglosePrecios = useCallback(() => {
             ) : (
               <>
                 <div className="d-flex justify-content-between mb-2">
-                  <span><strong>Check-in:</strong></span><span>15:00</span>
+                  <span><strong>Check-in:</strong></span><span>12:00</span>
                 </div>
                 <div className="d-flex justify-content-between mb-2">
                   <span><strong>Check-out:</strong></span><span>10:00</span>
