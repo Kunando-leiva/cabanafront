@@ -8,7 +8,7 @@ import {
   FaWifi, FaSwimmingPool, FaSnowflake, FaUtensils, 
   FaParking, FaTv, FaBed, FaShower, FaUmbrellaBeach,
   FaTemperatureHigh, FaFan, FaTshirt, FaGlassWhiskey,
-  FaCoffee, FaHome, FaCheckCircle, FaEnvelope,
+  FaCoffee,
 } from 'react-icons/fa';
 import { BiFridge } from 'react-icons/bi';
 import { GiElectric } from 'react-icons/gi';
