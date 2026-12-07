@@ -3,10 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { 
-  FaWifi, FaSwimmingPool, FaSnowflake, FaStar, FaCalendarAlt, 
-  FaSearch, FaUtensils, FaTree, FaQuestionCircle, FaFacebook, 
-  FaInstagram, FaMapMarkerAlt, FaPhone, FaEnvelope, FaHome, 
-  FaConciergeBell, FaUsers, FaExclamationTriangle, FaCheckCircle 
+  FaStar, FaCalendarAlt, FaSearch, FaQuestionCircle 
 } from 'react-icons/fa';
 import PublicNavbar from '../../components/PublicNavbar';
 import CalendarFull from '../../components/CalendarFull';
