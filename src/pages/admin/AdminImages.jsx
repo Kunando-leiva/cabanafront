@@ -149,7 +149,7 @@ const AdminImages = () => {
         <div>
           <p><strong>Nombre:</strong> {record.filename}</p>
           <p><strong>Tamaño:</strong> {formatFileSize(record.size)}</p>
-          <p>Esta acción elimina el archivo de GridFS y su registro. No se puede deshacer.</p>
+          <p>Solo se pueden eliminar imágenes que ya no estén asociadas a ninguna cabaña. Si está asignada, primero desvinculala desde la edición de la cabaña. El archivo original se conserva mientras siga asociado.</p>
         </div>
       ),
       okText: 'Eliminar',
