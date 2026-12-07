@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { AdminLayout } from '../../components/admin/AdminLayout';
@@ -16,6 +16,12 @@ export default function EditCabana() {
   const [loading, setLoading] = useState({ initial: true, saving: false, deleting: false });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const previewUrlsRef = useRef(new Set());
+
+  useEffect(() => () => {
+    previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    previewUrlsRef.current.clear();
+  }, []);
 
   // Estado inicial
   const [cabanaData, setCabanaData] = useState({
@@ -141,62 +147,26 @@ export default function EditCabana() {
     });
   };
 
-  // Manejar eliminación de imagen
-  const handleDeleteImage = async (imageData, index) => {
-    try {
-      setLoading({ ...loading, deleting: true });
-      setError('');
-      
-      Modal.confirm({
-        title: '¿Eliminar esta imagen?',
-        content: 'Esta acción no se puede deshacer.',
-        okText: 'Eliminar',
-        okType: 'danger',
-        cancelText: 'Cancelar',
-        onOk: async () => {
-          try {
-            console.log('Eliminando imagen:', imageData);
-            
-            // Eliminar usando la ruta específica de cabaña
-            const response = await axios.delete(
-              `${API_URL}/api/cabanas/${id}/images/${imageData._id}`,
-              {
-                headers: {
-                  'Authorization': `Bearer ${token}`,
-                  'Content-Type': 'application/json'
-                }
-              }
-            );
-
-            if (!response.data.success) {
-              throw new Error(response.data.error || 'Error al eliminar imagen');
-            }
-
-            // Actualizar estado local
-            setCabanaData(prev => ({
-              ...prev,
-              imagenes: prev.imagenes.filter((_, i) => i !== index)
-            }));
-
-            message.success('Imagen eliminada correctamente');
-            setSuccess('Imagen eliminada correctamente');
-          } catch (error) {
-            console.error('Error al eliminar imagen:', error);
-            message.error(error.response?.data?.error || error.message || 'Error al eliminar imagen');
-            setError('Error al eliminar imagen');
-          } finally {
-            setLoading({ ...loading, deleting: false });
-          }
-        },
-        onCancel: () => {
-          setLoading({ ...loading, deleting: false });
+  // Quitar de la edición es una operación local y reversible.
+  // El archivo original permanece intacto en GridFS y en la galería.
+  const handleDeleteImage = (imageData, index) => {
+    Modal.confirm({
+      title: '¿Quitar esta imagen de la cabaña?',
+      content: 'Se quitará de esta cabaña al guardar. El archivo original se conservará en la galería.',
+      okText: 'Quitar de la cabaña',
+      cancelText: 'Cancelar',
+      onOk: () => {
+        if (imageData?.url?.startsWith('blob:')) {
+          URL.revokeObjectURL(imageData.url);
+          previewUrlsRef.current.delete(imageData.url);
         }
-      });
-    } catch (error) {
-      console.error('Error en el flujo de eliminación:', error);
-      setError(error.message);
-      setLoading({ ...loading, deleting: false });
-    }
+        setCabanaData(prev => ({
+          ...prev,
+          imagenes: prev.imagenes.filter((_, imageIndex) => imageIndex !== index)
+        }));
+        message.success('Imagen marcada para quitar. Guardá los cambios para confirmar.');
+      }
+    });
   };
 
   // Subir nuevas imágenes
@@ -268,6 +238,14 @@ export default function EditCabana() {
   const files = Array.from(e.target.files);
   if (files.length === 0) return;
 
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  const invalidFile = files.find(file => !allowedTypes.includes(file.type) || file.size > 10 * 1024 * 1024);
+  if (invalidFile) {
+    message.error(`"${invalidFile.name}" no es JPEG, PNG o WEBP válido de hasta 10 MB.`);
+    e.target.value = '';
+    return;
+  }
+
   // Limitar a 10 imágenes máximo
   const totalImages = cabanaData.imagenes.length + files.length;
   if (totalImages > 10) {
@@ -277,10 +255,11 @@ export default function EditCabana() {
 
   // Crear objetos para vista previa - ¡MANTENER EL ARCHIVO ORIGINAL!
   const nuevasImagenes = files.map((file, index) => {
-    // Usar el archivo original directamente
+    const previewUrl = URL.createObjectURL(file);
+    previewUrlsRef.current.add(previewUrl);
     return {
       _id: `temp-${Date.now()}-${index}-${Math.random().toString(36).substr(2, 9)}`,
-      url: URL.createObjectURL(file), // URL temporal para vista previa
+      url: previewUrl,
       filename: file.name,
       file: file, // ← USAR EL ARCHIVO ORIGINAL
       isNew: true,
@@ -310,6 +289,10 @@ export default function EditCabana() {
 
   // Reordenar imágenes
   const moveImage = (index, direction) => {
+    if (cabanaData.imagenes.some(img => img._id?.startsWith('temp-'))) {
+      message.warning('Guardá las imágenes nuevas primero. Después podrás cambiar el orden.');
+      return;
+    }
     const newImages = [...cabanaData.imagenes];
     if (direction === 'up' && index > 0) {
       [newImages[index], newImages[index - 1]] = [newImages[index - 1], newImages[index]];
@@ -321,6 +304,10 @@ export default function EditCabana() {
 
   // Guardar reordenamiento
   const saveImageOrder = async () => {
+    if (cabanaData.imagenes.some(img => img._id?.startsWith('temp-'))) {
+      message.warning('Primero guardá la cabaña para subir las imágenes nuevas. Después podrás ordenar todas.');
+      return;
+    }
     try {
       setLoading({ ...loading, saving: true });
       
@@ -439,6 +426,8 @@ const handleSubmit = async (e) => {
     // 3. MANEJAR RESPUESTA
     // ============================================
     if (response.data.success) {
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      previewUrlsRef.current.clear();
       message.success(response.data.message || '¡Cabaña actualizada correctamente!');
       
       // Mostrar resumen si viene en la respuesta

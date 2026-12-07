@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Table, Button, Modal, message, Space, Card, Tag, Input, 
-  Image as AntImage, Tooltip, Badge, Select, Typography, Alert, Collapse 
+  Image as AntImage, Tooltip, Badge, Select, Alert, Collapse 
 } from 'antd';
 import { 
   DeleteOutlined, SearchOutlined, LinkOutlined, 
@@ -15,7 +15,6 @@ import dayjs from 'dayjs';
 
 const { Search } = Input;
 const { Option } = Select;
-const { Text } = Typography;
 const { confirm } = Modal;
 const { Panel } = Collapse;
 
@@ -136,9 +135,9 @@ const AdminImages = () => {
     }
   }, []);
   
-  // Función para eliminar imágenes con estrategia inteligente
+  // Un único endpoint canónico. Nunca probar rutas alternativas de borrado.
   const handleDelete = useCallback(async (record) => {
-    if (!record || !record._id) {
+    if (!record?._id) {
       message.error('Datos de imagen no válidos');
       return;
     }
@@ -150,166 +149,24 @@ const AdminImages = () => {
         <div>
           <p><strong>Nombre:</strong> {record.filename}</p>
           <p><strong>Tamaño:</strong> {formatFileSize(record.size)}</p>
-          <p><strong>ID:</strong> <Text type="secondary" copyable>{record._id}</Text></p>
-          {record.cabanaNombre && (
-            <p><strong>Cabaña:</strong> {record.cabanaNombre} (ID: {record.cabanaId})</p>
-          )}
-          <p style={{ color: '#ff4d4f', marginTop: '10px' }}>
-            ⚠️ Esta acción no se puede deshacer.
-          </p>
+          <p>Solo se pueden eliminar imágenes que ya no estén asociadas a ninguna cabaña. Si está asignada, primero desvinculala desde la edición de la cabaña. El archivo original se conserva mientras siga asociado.</p>
         </div>
       ),
       okText: 'Eliminar',
       okType: 'danger',
       cancelText: 'Cancelar',
-      width: 500,
       async onOk() {
         setDeletingId(record._id);
-        
         try {
-          // ESTRATEGIA 1: Si tiene cabaña, usar ese endpoint
-          if (record.cabanaId) {
-            try {
-              const response = await axios.delete(
-                `${API_URL}/api/cabanas/${record.cabanaId}/images/${record._id}`,
-                {
-                  headers: {
-                    'Authorization': `Bearer ${localStorage.getItem('token')}`
-                  }
-                }
-              );
-              
-              if (response.data.success) {
-                message.success('✅ Imagen eliminada desde la cabaña');
-                setImagenes(prev => prev.filter(img => img._id !== record._id));
-                return;
-              }
-            } catch (cabanaError) {
-              // Continuar con siguiente estrategia
-            }
-          }
-          
-          // ESTRATEGIA 2: Endpoint directo DELETE /api/images/:id
-          try {
-            const response = await axios.delete(
-              `${API_URL}/api/images/${record._id}`,
-              {
-                headers: {
-                  'Authorization': `Bearer ${localStorage.getItem('token')}`
-                }
-              }
-            );
-            
-            if (response.data.success) {
-              message.success('✅ Imagen eliminada directamente');
-              setImagenes(prev => prev.filter(img => img._id !== record._id));
-              return;
-            }
-          } catch (directError) {
-            // Continuar con siguiente estrategia
-          }
-          
-          // ESTRATEGIA 3: DELETE con body
-          try {
-            const response = await axios({
-              method: 'delete',
-              url: `${API_URL}/api/images`,
-              data: {
-                docId: record._id,
-                fileId: record.fileId || record._id
-              },
-              headers: {
-                'Authorization': `Bearer ${localStorage.getItem('token')}`,
-                'Content-Type': 'application/json'
-              }
-            });
-            
-            if (response.data.success) {
-              message.success('✅ Imagen eliminada con método alternativo');
-              setImagenes(prev => prev.filter(img => img._id !== record._id));
-              return;
-            }
-          } catch (bodyError) {
-            // Continuar con siguiente estrategia
-          }
-          
-          // ESTRATEGIA 4: POST /api/images/delete
-          try {
-            const response = await axios.post(
-              `${API_URL}/api/images/delete`,
-              {
-                docId: record._id,
-                fileId: record.fileId || record._id
-              },
-              {
-                headers: {
-                  'Authorization': `Bearer ${localStorage.getItem('token')}`,
-                  'Content-Type': 'application/json'
-                }
-              }
-            );
-            
-            if (response.data.success) {
-              message.success('✅ Imagen eliminada con POST');
-              setImagenes(prev => prev.filter(img => img._id !== record._id));
-              return;
-            }
-          } catch (postError) {
-            // Continuar con siguiente estrategia
-          }
-          
-          // Si llegamos aquí, todos los métodos fallaron
-          throw new Error('Todos los métodos de eliminación fallaron');
-          
-        } catch (error) {
-          // Mostrar diagnóstico detallado
-          Modal.error({
-            title: 'No se pudo eliminar la imagen',
-            width: 700,
-            content: (
-              <div>
-                <Alert 
-                  type="error" 
-                  message="Todos los endpoints de eliminación fallaron" 
-                  description="Esto indica que no hay ningún endpoint DELETE configurado correctamente en el backend."
-                  style={{ marginBottom: 16 }}
-                />
-                
-                <div style={{ marginTop: 16 }}>
-                  <h4>📋 Información de la imagen:</h4>
-                  <ul>
-                    <li><strong>ID:</strong> {record._id}</li>
-                    <li><strong>Nombre:</strong> {record.filename}</li>
-                    <li><strong>Cabaña ID:</strong> {record.cabanaId || 'No asignada'}</li>
-                  </ul>
-                  
-                  <h4>🔧 Solución:</h4>
-                  <p>Necesitas agregar uno de estos endpoints al backend:</p>
-                  <pre style={{ 
-                    backgroundColor: '#f5f5f5', 
-                    padding: '12px', 
-                    borderRadius: '4px',
-                    fontSize: '12px'
-                  }}>
-{`// En imageRoutes.js, agrega:
-router.delete('/:id', auth, isAdmin, deleteImage);
-
-// Y asegúrate que deleteImage en imageController.js use req.params.id`}
-                  </pre>
-                  
-                  <Button 
-                    type="primary" 
-                    onClick={() => runDiagnostic()}
-                    icon={<BugOutlined />}
-                    style={{ marginTop: 12 }}
-                  >
-                    Ejecutar diagnóstico de endpoints
-                  </Button>
-                </div>
-              </div>
-            )
+          const response = await axios.delete(`${API_URL}/api/images/${record._id}`, {
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` }
           });
-          
+          if (!response.data?.success) throw new Error(response.data?.error || 'No se pudo eliminar la imagen');
+          message.success('Imagen eliminada correctamente');
+          setImagenes(prev => prev.filter(img => img._id !== record._id));
+          setPagination(prev => ({ ...prev, total: Math.max(0, prev.total - 1) }));
+        } catch (error) {
+          message.error(error.response?.data?.error || error.message || 'Error al eliminar la imagen');
         } finally {
           setDeletingId(null);
         }
@@ -318,7 +175,7 @@ router.delete('/:id', auth, isAdmin, deleteImage);
         setDeletingId(null);
       }
     });
-  }, [runDiagnostic]);
+  }, []);
 
   // Definición de las columnas de la tabla
   const columns = useMemo(() => [
@@ -500,7 +357,7 @@ router.delete('/:id', auth, isAdmin, deleteImage);
   const fetchImages = async () => {
     setLoading(true);
     try {
-      const response = await axios.get(`${API_URL}/api/cabanas/images/all`, {
+      const response = await axios.get(`${API_URL}/api/images/admin`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('token')}`
         },
