@@ -83,6 +83,8 @@ export default function Gallery() {
     };
 
     fetchImages();
+    // localImages contiene referencias estáticas importadas desde assets.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const renderContent = () => {
