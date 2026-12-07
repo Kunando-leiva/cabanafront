@@ -12,7 +12,7 @@ import { BiFridge } from 'react-icons/bi';
 import { IoIosBonfire } from "react-icons/io";
 import axios from 'axios';
 import CalendarFull from '../../components/CalendarFull';
-import { API_URL } from '../../config';
+import { API_URL, formatDateForAPI } from '../../config';
 import { calcularPrecioReserva, formatearPrecioArgentino, getOccupiedDates } from '../../config';
 
 import "./CabanaDetalle.css";
@@ -97,8 +97,8 @@ export default function CabanaDetalle() {
     try {
       setCalculandoPrecio(true);
       console.log('🧮 Calculando precio para:', {
-        fechaInicio: new Date(fechaInicio).toISOString().split('T')[0],
-        fechaFin: new Date(fechaFin).toISOString().split('T')[0]
+        fechaInicio: formatDateForAPI(fechaInicio),
+        fechaFin: formatDateForAPI(fechaFin)
       });
       
       const precioData = await calcularPrecioReserva(fechaInicio, fechaFin);
@@ -274,8 +274,8 @@ export default function CabanaDetalle() {
     today.setHours(0, 0, 0, 0);
     
     console.log('🔄 Validando reserva:', {
-      startDate: startDate.toISOString().split('T')[0],
-      endDate: endDate.toISOString().split('T')[0],
+      startDate: formatDateForAPI(startDate),
+      endDate: formatDateForAPI(endDate),
       noches: calcularNoches(startDate, endDate)
     });
     
@@ -298,7 +298,7 @@ export default function CabanaDetalle() {
     
     // ✅ Validar desde startDate HASTA endDate-1 (noches que se duermen)
     while (current < endDate) {
-      const dateStr = current.toISOString().split('T')[0];
+      const dateStr = formatDateForAPI(current);
       
       // Si esta noche está ocupada, hay conflicto
       if (occupiedDates.includes(dateStr)) {
@@ -323,8 +323,8 @@ export default function CabanaDetalle() {
       state: {
         cabanaId: id,
         cabanaNombre: cabana.nombre,
-        fechaInicio: selectedDates.start,
-        fechaFin: selectedDates.end,
+        fechaInicio: formatDateForAPI(selectedDates.start),
+        fechaFin: formatDateForAPI(selectedDates.end),
         precioTotal: precioCalculado.total,
         precioDesglose: precioCalculado.desglose,
         imagenPrincipal: cabana.imagenPrincipal
@@ -572,8 +572,8 @@ export default function CabanaDetalle() {
       cabanaId={id}
       onDatesSelected={(start, end) => {
         console.log('📅 Fechas seleccionadas en calendario:', {
-          start: start ? new Date(start).toISOString().split('T')[0] : null,
-          end: end ? new Date(end).toISOString().split('T')[0] : null
+          start: start ? formatDateForAPI(start) : null,
+          end: end ? formatDateForAPI(end) : null
         });
         
         if (start && end) {
