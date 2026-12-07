@@ -54,6 +54,7 @@ export default function CabanaDetalle() {
   const [calculandoPrecio, setCalculandoPrecio] = useState(false);
   const [error, setError] = useState('');
   const [selectedDates, setSelectedDates] = useState({ start: null, end: null });
+  const [tipoReserva, setTipoReserva] = useState('noche');
   const [activeImgIndex, setActiveImgIndex] = useState(0);
   const [precioCalculado, setPrecioCalculado] = useState({
     total: 0,
@@ -165,7 +166,7 @@ export default function CabanaDetalle() {
       try {
         setLoadingOccupiedDates(true);
         
-        const dates = await getOccupiedDates(id);
+        const dates = await getOccupiedDates(id, tipoReserva);
       
 
         // Verificación detallada para febrero 2026
@@ -185,11 +186,16 @@ export default function CabanaDetalle() {
     };
     
     fetchOccupiedDates();
-  }, [id]);
+  }, [id, tipoReserva]);
 
   useEffect(() => {
+    if (tipoReserva === 'dia') {
+      const precioFijo = selectedDates.start ? Number(cabana?.alquilerDiurno?.precio || 0) : 0;
+      setPrecioCalculado({ total: precioFijo, desglose: [], desgloseAgrupado: [], totalDias: precioFijo ? 1 : 0, precioFormateado: formatearPrecioArgentino(precioFijo) });
+      return;
+    }
     calcularPrecioDinamico(selectedDates.start, selectedDates.end);
-  }, [selectedDates.start, selectedDates.end]);
+  }, [selectedDates.start, selectedDates.end, tipoReserva, cabana?.alquilerDiurno?.precio]);
 
   useEffect(() => {
     const fetchCabana = async () => {
@@ -259,8 +265,8 @@ export default function CabanaDetalle() {
       return;
     }
 
-    if (!selectedDates.start || !selectedDates.end) {
-      setError('Selecciona un rango de fechas válido');
+    if (!selectedDates.start || !selectedDates.end || (tipoReserva === 'noche' && selectedDates.start >= selectedDates.end)) {
+      setError('Selecciona una fecha o un rango válido');
       return;
     }
     
@@ -284,20 +290,28 @@ export default function CabanaDetalle() {
       return;
     }
 
+    if (tipoReserva === 'dia' && !cabana?.alquilerDiurno?.habilitado) {
+      setError('El alquiler por día no está habilitado para esta cabaña.');
+      return;
+    }
     if (precioCalculado.total <= 0) {
       setError('El precio calculado no es válido');
       return;
     }
 
-    // 🔥 VALIDACIÓN CORREGIDA - Solo noches que se van a dormir
-    console.log('🔍 Validando disponibilidad contra fechas ocupadas:', occupiedDates);
+    // El alquiler diario ocupa la fecha completa.
+    console.log('🔍 Validando disponibilidad:', { tipoReserva, occupiedDates });
+    if (tipoReserva === 'dia' && occupiedDates.includes(formatDateForAPI(startDate))) {
+      setError('Esta fecha ya está ocupada. Selecciona otro día.');
+      return;
+    }
     
     let tieneConflicto = false;
     let fechaConflicto = null;
     const current = new Date(startDate);
     
     // ✅ Validar desde startDate HASTA endDate-1 (noches que se duermen)
-    while (current < endDate) {
+    while (tipoReserva === 'noche' && current < endDate) {
       const dateStr = formatDateForAPI(current);
       
       // Si esta noche está ocupada, hay conflicto
@@ -323,6 +337,7 @@ export default function CabanaDetalle() {
       state: {
         cabanaId: id,
         cabanaNombre: cabana.nombre,
+        tipoReserva,
         fechaInicio: formatDateForAPI(selectedDates.start),
         fechaFin: formatDateForAPI(selectedDates.end),
         precioTotal: precioCalculado.total,
@@ -523,6 +538,18 @@ export default function CabanaDetalle() {
                   Disponibilidad y Reserva
                 </h5>
 
+                {cabana?.alquilerDiurno?.habilitado && (
+                  <div className="d-flex gap-2 mb-3">
+                    <Button variant={tipoReserva === 'noche' ? 'warning' : 'outline-light'} onClick={() => { setTipoReserva('noche'); setSelectedDates({ start: null, end: null }); setError(''); }}>Alojamiento por noche</Button>
+                    <Button variant={tipoReserva === 'dia' ? 'warning' : 'outline-light'} onClick={() => { setTipoReserva('dia'); setSelectedDates({ start: null, end: null }); setError(''); }}>Alquiler por día</Button>
+                  </div>
+                )}
+                {tipoReserva === 'dia' && (
+                  <Alert variant="secondary">
+                    <strong>Alquiler por día:</strong> {cabana.alquilerDiurno.horaInicio} a {cabana.alquilerDiurno.horaFin}.
+                    <br />Tarifa fija: {formatearPrecioArgentino(cabana.alquilerDiurno.precio)}.
+                  </Alert>
+                )}
                 <Row className="justify-content-center mb-3">
                             <Col lg={8} className="text-center">
                               <div className="d-inline-block position-relative">
@@ -552,8 +579,8 @@ export default function CabanaDetalle() {
                                       <div className="text-start p-2">
                                         <strong>Instrucciones:</strong>
                                         <ul className="mb-0 mt-2">
-                                          <li>Primer click: Fecha de inicio</li>
-                                          <li>Segundo click: Fecha de fin</li>
+                                          <li>{tipoReserva === 'dia' ? 'Seleccioná el día del alquiler' : 'Primer click: Fecha de ingreso'}</li>
+                                          {tipoReserva === 'noche' && <li>Segundo click: Fecha de salida</li>}
                                           <li>Click en fecha seleccionada: Cancelar</li>
                                           <li>Click fuera del rango: Nuevo rango</li>
                                           <li>Dia en<div className="legend-color legend-checkin"></div>seleccionable solo para check out</li>
@@ -570,6 +597,8 @@ export default function CabanaDetalle() {
   <div className="cabanas-detalle-calendar"> {/* 👈 Nuevo wrapper */}
     <CalendarFull 
       cabanaId={id}
+      tipoReserva={tipoReserva}
+      singleSelection={tipoReserva === 'dia'}
       onDatesSelected={(start, end) => {
         console.log('📅 Fechas seleccionadas en calendario:', {
           start: start ? formatDateForAPI(start) : null,
@@ -585,7 +614,7 @@ export default function CabanaDetalle() {
             return;
           }
           
-          if (start >= end) {
+          if (tipoReserva === 'noche' && start >= end) {
             setError('La fecha de fin debe ser posterior al inicio');
             return;
           }
