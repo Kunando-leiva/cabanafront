@@ -28,6 +28,7 @@ const CrearReservaAdmin = () => {
     precioFormateado: '$0'
   });
   const [fechasOcupadas, setFechasOcupadas] = useState([]);
+  const [tipoReserva, setTipoReserva] = useState('noche');
   const [selectedDates, setSelectedDates] = useState({ start: null, end: null });
   
   const processCabanasData = (data) => {
@@ -142,17 +143,19 @@ const CrearReservaAdmin = () => {
       }
 
       try {  
-        const dates = await getOccupiedDates(formData.cabanaId);
+        const dates = await getOccupiedDates(formData.cabanaId, tipoReserva);
         setFechasOcupadas(dates);
       } catch (error) {
-        setFechasOcupadas([]);
+        setFechasOcupadas(null);
       }
     };
 
     if (formData.cabanaId) {
       fetchFechasOcupadas();
+    } else {
+      setFechasOcupadas([]);
     }
-  }, [formData.cabanaId]);
+  }, [formData.cabanaId, tipoReserva]);
 
   // ============================================
   // ACTUALIZAR FORMDATA CON FECHAS SELECCIONADAS
@@ -166,60 +169,68 @@ const CrearReservaAdmin = () => {
   }, [selectedDates]);
 
   // ============================================
-  // CALCULAR PRECIO DINÁMICO
+  // CALCULAR PRECIO SEGÚN MODALIDAD
   // ============================================
   useEffect(() => {
     const calcularPrecioDinamico = async () => {
       if (!selectedDates.start || !selectedDates.end || !formData.cabanaId) {
         setPrecioCalculado({
-          total: 0,
-          desglose: [],
-          desgloseAgrupado: [],
-          totalNoches: 0,
-          precioFormateado: '$0'
+          total: 0, desglose: [], desgloseAgrupado: [],
+          totalNoches: 0, precioFormateado: '$0'
         });
         return;
       }
 
+      const cabana = cabanas.find((item) => item._id === formData.cabanaId);
+      if (!cabana) return;
+
+      if (tipoReserva === 'dia') {
+        const config = cabana.alquilerDiurno;
+        if (!config?.habilitado || Number(config.precio) <= 0) {
+          setPrecioCalculado({
+            total: 0, desglose: [], desgloseAgrupado: [],
+            totalNoches: 0, precioFormateado: '$0'
+          });
+          setError('Esta cabaña no tiene habilitado el alquiler por día.');
+          return;
+        }
+        setPrecioCalculado({
+          total: Number(config.precio),
+          desglose: [],
+          desgloseAgrupado: [],
+          totalNoches: 0,
+          precioFormateado: formatearPrecioArgentino(Number(config.precio))
+        });
+        setError('');
+        return;
+      }
+
       if (selectedDates.start >= selectedDates.end) {
-        setError('La fecha de fin debe ser posterior al inicio');
+        setError('La fecha de salida debe ser posterior al ingreso');
         return;
       }
 
       setLoading(prev => ({ ...prev, calculando: true }));
-      
       try {
         const precioData = await calcularPrecioReserva(
           selectedDates.start,
           selectedDates.end,
           formData.cabanaId
         );
-
-        const desgloseAgrupado = [];
         const agrupadoPorTipo = {};
-        
-        if (precioData.desglose && precioData.desglose.length > 0) {
-          precioData.desglose.forEach(dia => {
-            const tipo = dia.tipo;
-            if (!agrupadoPorTipo[tipo]) {
-              agrupadoPorTipo[tipo] = {
-                tipo,
-                cantidad: 0,
-                precioUnitario: dia.precioUnitario || dia.precio || 0,
-                subtotal: 0
-              };
-            }
-            agrupadoPorTipo[tipo].cantidad++;
-            agrupadoPorTipo[tipo].subtotal += dia.precioUnitario || dia.precio || 0;
-          });
-          
-          Object.values(agrupadoPorTipo).forEach(agrupado => {
-            if (agrupado.cantidad > 0) {
-              desgloseAgrupado.push(agrupado);
-            }
-          });
-        }
-
+        (precioData.desglose || []).forEach((dia) => {
+          const tipo = dia.tipo;
+          if (!agrupadoPorTipo[tipo]) {
+            agrupadoPorTipo[tipo] = {
+              tipo, cantidad: 0,
+              precioUnitario: dia.precioUnitario || dia.precio || 0,
+              subtotal: 0
+            };
+          }
+          agrupadoPorTipo[tipo].cantidad++;
+          agrupadoPorTipo[tipo].subtotal += dia.precioUnitario || dia.precio || 0;
+        });
+        const desgloseAgrupado = Object.values(agrupadoPorTipo).filter((item) => item.cantidad > 0);
         setPrecioCalculado({
           total: precioData.precioTotal || 0,
           desglose: precioData.desglose || [],
@@ -227,25 +238,20 @@ const CrearReservaAdmin = () => {
           totalNoches: precioData.totalNoches || 0,
           precioFormateado: formatearPrecioArgentino(precioData.precioTotal)
         });
-
         setError('');
       } catch (err) {
-        console.error('❌ Error calculando precio:', err);
+        console.error('Error calculando precio:', err);
         setError(err.message);
         setPrecioCalculado({
-          total: 0,
-          desglose: [],
-          desgloseAgrupado: [],
-          totalNoches: 0,
-          precioFormateado: '$0'
+          total: 0, desglose: [], desgloseAgrupado: [],
+          totalNoches: 0, precioFormateado: '$0'
         });
       } finally {
         setLoading(prev => ({ ...prev, calculando: false }));
       }
     };
-
     calcularPrecioDinamico();
-  }, [selectedDates.start, selectedDates.end, formData.cabanaId]);
+  }, [selectedDates.start, selectedDates.end, formData.cabanaId, cabanas, tipoReserva]);
 
   // ============================================
   // RENDERIZAR DESGLOSE DE PRECIOS
@@ -306,56 +312,40 @@ const CrearReservaAdmin = () => {
   // ============================================
   const validarDisponibilidad = () => {
     if (!selectedDates.start || !selectedDates.end) {
-      return { valido: false, error: 'Selecciona un rango de fechas válido' };
+      return { valido: false, error: 'Selecciona una fecha o rango válido.' };
     }
-    
-    const startDate = new Date(selectedDates.start);
-    const endDate = new Date(selectedDates.end);
-    
-    startDate.setHours(0, 0, 0, 0);
-    endDate.setHours(0, 0, 0, 0);
-    
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    
-    if (startDate < today) {
-      return { valido: false, error: 'No puedes seleccionar fechas pasadas' };
+    if (!Array.isArray(fechasOcupadas)) {
+      return { valido: false, error: 'No se pudo verificar la disponibilidad. Actualiza el calendario e intenta nuevamente.' };
     }
-
     if (precioCalculado.total <= 0) {
-      return { valido: false, error: 'El precio calculado no es válido' };
+      return { valido: false, error: 'El precio calculado no es válido.' };
     }
 
-    console.log('🔍 Validando disponibilidad:');
-    console.log('   - Fechas seleccionadas:', {
-      start: startDate.toISOString().split('T')[0],
-      end: endDate.toISOString().split('T')[0]
-    });
-    console.log('   - Fechas ocupadas:', fechasOcupadas);
-
-    let tieneConflicto = false;
-    let fechaConflicto = null;
-    const current = new Date(startDate);
-    
-    while (current < endDate) {
-      const dateStr = current.toISOString().split('T')[0];
-      
-      if (fechasOcupadas.includes(dateStr)) {
-        tieneConflicto = true;
-        fechaConflicto = dateStr;
-        console.log(`❌ Conflicto: La noche del ${dateStr} está ocupada`);
-        break;
+    const inicio = formatDateForAPI(selectedDates.start);
+    const fin = formatDateForAPI(selectedDates.end);
+    if (tipoReserva === 'dia') {
+      if (inicio !== fin) return { valido: false, error: 'El alquiler por día debe ser una sola fecha.' };
+      if (fechasOcupadas.includes(inicio)) {
+        return { valido: false, error: `El día ${inicio} ya está ocupado.` };
       }
-      
-      console.log(`✅ Noche del ${dateStr} disponible`);
-      current.setDate(current.getDate() + 1);
-    }
-    
-    if (tieneConflicto) {
-      return { valido: false, error: `La noche del ${fechaConflicto} ya está reservada. Selecciona otras fechas.` };
+      return { valido: true };
     }
 
-    console.log('✅ Todas las noches están disponibles');
+    if (inicio >= fin) {
+      return { valido: false, error: 'La fecha de salida debe ser posterior al ingreso.' };
+    }
+    const cursor = new Date(`${inicio}T12:00:00-03:00`);
+    const limite = new Date(`${fin}T12:00:00-03:00`);
+    while (cursor < limite) {
+      const clave = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Argentina/Buenos_Aires',
+        year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(cursor);
+      if (fechasOcupadas.includes(clave)) {
+        return { valido: false, error: `La noche del ${clave} ya está ocupada.` };
+      }
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
     return { valido: true };
   };
 
@@ -408,6 +398,7 @@ const CrearReservaAdmin = () => {
         cabanaId: formData.cabanaId,
         fechaInicio: fechaInicio,
         fechaFin: fechaFin,
+        tipoReserva,
         huesped: {
           nombre: formData.huesped.nombre.trim(),
           apellido: formData.huesped.apellido.trim(),
@@ -626,9 +617,28 @@ const CrearReservaAdmin = () => {
 
             <Col md={12}>
               <Form.Group className="mb-3">
-                <Form.Label>Seleccionar Fechas <span className="text-danger">*</span></Form.Label>
-                <CalendarFull 
+                <Form.Label>Modalidad de reserva</Form.Label>
+                <Form.Select
+                  className="mb-3"
+                  value={tipoReserva}
+                  onChange={(e) => {
+                    setTipoReserva(e.target.value);
+                    setSelectedDates({ start: null, end: null });
+                    setError('');
+                  }}
+                  disabled={loading.form || !formData.cabanaId}
+                >
+                  <option value="noche">Alojamiento por noche</option>
+                  {cabanas.find((item) => item._id === formData.cabanaId)?.alquilerDiurno?.habilitado && (
+                    <option value="dia">Alquiler por día</option>
+                  )}
+                </Form.Select>
+                <Form.Label>Seleccionar {tipoReserva === 'dia' ? 'día' : 'fechas'} <span className="text-danger">*</span></Form.Label>
+                <CalendarFull
+                  key={`${formData.cabanaId}-${tipoReserva}`}
                   cabanaId={formData.cabanaId}
+                  tipoReserva={tipoReserva}
+                  singleSelection={tipoReserva === 'dia'}
                   onDatesSelected={(start, end) => {
                     console.log('📅 Fechas seleccionadas en calendario:', {
                       start: start ? new Date(start).toISOString().split('T')[0] : null,
@@ -644,12 +654,12 @@ const CrearReservaAdmin = () => {
                         return;
                       }
                       
-                      if (start >= end) {
+                      if (tipoReserva === 'noche' && start >= end) {
                         setError('La fecha de fin debe ser posterior al inicio');
                         return;
                       }
                       
-                      setSelectedDates({ start, end });
+                      setSelectedDates({ start, end: tipoReserva === 'dia' ? start : end });
                       setError('');
                     }
                   }}
@@ -677,7 +687,7 @@ const CrearReservaAdmin = () => {
                     <div>
                       <div className="mb-3">
                         <div className="d-flex justify-content-between mb-2">
-                          <span><strong>Estadía:</strong></span>
+                          <span><strong>{tipoReserva === 'dia' ? 'Alquiler por día:' : 'Estadía:'}</strong></span>
                           <span>
                             {new Date(selectedDates.start).toLocaleDateString('es-ES', { 
                               day: 'numeric', 
@@ -690,10 +700,17 @@ const CrearReservaAdmin = () => {
                             })}
                           </span>
                         </div>
-                        <div className="d-flex justify-content-between mb-2">
-                          <span><strong>Total noches:</strong></span>
-                          <span>{precioCalculado.totalNoches || noches}</span>
-                        </div>
+                        {tipoReserva === 'dia' ? (
+                          <div className="d-flex justify-content-between mb-2">
+                            <span><strong>Horario:</strong></span>
+                            <span>{cabanas.find(c => c._id === formData.cabanaId)?.alquilerDiurno?.horaInicio || '10:00'} a {cabanas.find(c => c._id === formData.cabanaId)?.alquilerDiurno?.horaFin || '20:00'}</span>
+                          </div>
+                        ) : (
+                          <div className="d-flex justify-content-between mb-2">
+                            <span><strong>Total noches:</strong></span>
+                            <span>{precioCalculado.totalNoches || noches}</span>
+                          </div>
+                        )}
                       </div>
                       
                       {renderDesglosePrecios()}
