@@ -19,6 +19,7 @@ const CalendarFull = ({
 }) => {
   const [dateRange, setDateRange] = useState(singleSelection ? null : [null, null]);
   const [occupiedNights, setOccupiedNights] = useState([]);
+  const [availabilityReady, setAvailabilityReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   
@@ -59,6 +60,7 @@ const CalendarFull = ({
     const fetchOccupiedDates = async () => {
       try {
         setLoading(true);
+        setAvailabilityReady(false);
         setError(null);
         
         const idToFetch = cabanaId && cabanaId !== "todas" ? cabanaId : null;
@@ -80,12 +82,14 @@ const CalendarFull = ({
         } else {
           setOccupiedNights([]);
         }
+        setAvailabilityReady(true);
         
       } catch (err) {
         if (!isMounted.current) return;
         console.error('❌ Error:', err);
-        setError('Error al cargar la disponibilidad');
+        setError('No se pudo verificar la disponibilidad. El calendario queda bloqueado hasta recuperar la conexión.');
         setOccupiedNights([]);
+        setAvailabilityReady(false);
       } finally {
         if (isMounted.current) {
           timeoutRef.current = setTimeout(() => {
@@ -105,7 +109,7 @@ const CalendarFull = ({
     const startDate = normalizeDate(start);
     const endDate = normalizeDate(end);
     
-    if (!startDate || !endDate) return false;
+    if (!startDate || !endDate || !availabilityReady) return false;
     if (singleSelection) {
       if (startDate.getTime() !== endDate.getTime()) return false;
       const today = normalizeDate(new Date());
@@ -136,7 +140,7 @@ const CalendarFull = ({
     }
     
     return true;
-  }, [occupiedNights, normalizeDate, dateToYMD, allowSelectOccupied, singleSelection]);
+  }, [occupiedNights, normalizeDate, dateToYMD, allowSelectOccupied, singleSelection, availabilityReady]);
 
   const handleDateChange = useCallback((newDateRange) => {
     if (!isMounted.current) return;
@@ -176,7 +180,7 @@ const CalendarFull = ({
     const currentDate = normalizeDate(date);
     const today = normalizeDate(new Date());
     
-    if (!currentDate) return true;
+    if (!currentDate || !availabilityReady) return true;
     if (currentDate < today) return true;
     
     const dateStr = dateToYMD(date);
@@ -188,7 +192,7 @@ const CalendarFull = ({
     
     return false;
     
-  }, [occupiedNights, normalizeDate, dateToYMD, allowSelectOccupied]);
+  }, [occupiedNights, normalizeDate, dateToYMD, allowSelectOccupied, availabilityReady]);
 
   // 🎨 Clases CSS - CON past-day
   const tileClassName = useCallback(({ date, view }) => {
