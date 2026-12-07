@@ -49,15 +49,18 @@ export const getOccupiedDates = async (cabanaId = null) => {
       timeout: 8000
     });
 
-    let fechas = [];
-    
-    // El backend puede enviar en diferentes formatos
-    if (response.data?.success) {
-      if (Array.isArray(response.data.fechas)) {
-        fechas = response.data.fechas;
-      } else if (Array.isArray(response.data.data)) {
-        fechas = response.data.data;
-      }
+    if (!response.data?.success) {
+      throw new Error(response.data?.error || 'El servidor no pudo verificar la disponibilidad.');
+    }
+
+    const fechas = Array.isArray(response.data.fechas)
+      ? response.data.fechas
+      : Array.isArray(response.data.data)
+        ? response.data.data
+        : null;
+
+    if (!fechas || !fechas.every((fecha) => typeof fecha === 'string')) {
+      throw new Error('La respuesta de disponibilidad no tiene un formato válido.');
     }
 
     return fechas;
