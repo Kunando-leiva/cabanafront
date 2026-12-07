@@ -6,7 +6,6 @@ import './CalendarFull.css';
 import { Spinner, Alert } from 'react-bootstrap';
 import { FaExclamationTriangle } from 'react-icons/fa';
 import { getOccupiedDates } from '../config';
-import api from '../config';
 
 const CalendarFull = ({ 
   cabanaId, // 🔥 Puede ser: ID real, "todas", o null/undefined
