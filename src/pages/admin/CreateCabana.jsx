@@ -6,14 +6,13 @@ import {
   Alert, Spinner, InputGroup 
 } from 'react-bootstrap';
 import { 
-  FaWifi, FaSwimmingPool, FaSnowflake, FaUtensils, 
+  FaWifi, FaSwimmingPool, FaUtensils, 
   FaParking, FaTv, FaDollarSign, FaUserFriends, 
-  FaHome, FaImage, FaBroom, FaCoffee, FaDog, 
-  FaBed, FaShower, FaUmbrellaBeach, FaTemperatureHigh, 
-  FaKey, FaCouch, FaTshirt, FaGlassWhiskey, 
-  FaArchive, FaCamera, FaFan, FaImages 
+  FaHome, FaImage, FaCoffee, 
+  FaBed, FaShower, FaUmbrellaBeach, 
+  FaTshirt, FaGlassWhiskey, FaFan 
 } from 'react-icons/fa';
-import { BiFridge, BiMicrophone } from 'react-icons/bi';
+import { BiFridge } from 'react-icons/bi';
 import { GiElectric } from 'react-icons/gi';
 import { IoIosBonfire } from "react-icons/io";
 import { API_URL } from '../../config';
