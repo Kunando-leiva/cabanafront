@@ -596,6 +596,7 @@ export default function CabanaDetalle() {
                 <div className="mb-3">
   <div className="cabanas-detalle-calendar"> {/* 👈 Nuevo wrapper */}
     <CalendarFull 
+      key={tipoReserva}
       cabanaId={id}
       tipoReserva={tipoReserva}
       singleSelection={tipoReserva === 'dia'}
