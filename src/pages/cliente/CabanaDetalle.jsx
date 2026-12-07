@@ -677,8 +677,8 @@ export default function CabanaDetalle() {
                         </div>
                         <hr className="my-2" style={{ borderColor: '#666' }} />
                         <div className="d-flex justify-content-between mb-2">
-                          <span className="text-white">Estadía:</span>
-                          <span className="text-white">{noches} noche{noches !== 1 ? 's' : ''}</span>
+                          <span className="text-white">{tipoReserva === 'dia' ? 'Alquiler:' : 'Estadía:'}</span>
+                          <span className="text-white">{tipoReserva === 'dia' ? '1 día' : noches + ' noche(s)'}</span>
                         </div>
                         {precioCalculado.desgloseAgrupado && precioCalculado.desgloseAgrupado.length > 0 && (
                           <div className="small mb-2">
