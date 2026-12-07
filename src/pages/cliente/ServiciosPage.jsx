@@ -2,8 +2,8 @@ import React from 'react';
 import { Container, Row, Col, Card, Button } from 'react-bootstrap';
 import {
   FaSwimmingPool, FaUtensils, FaParking, FaBed,
-  FaShower, FaUmbrellaBeach, FaTshirt, FaGlassWhiskey,
-  FaWifi, FaFan, FaTv, FaCoffee, FaSnowflake
+  FaShower, FaTshirt, FaGlassWhiskey,
+  FaWifi, FaFan, FaTv, FaCoffee
 } from 'react-icons/fa';
 import { BiFridge } from 'react-icons/bi';
 import { GiElectric, GiBunkBeds,GiVolleyballBall,GiGreekTemple,GiKidSlide  } from 'react-icons/gi';
