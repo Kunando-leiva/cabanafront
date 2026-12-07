@@ -66,6 +66,8 @@ export default function Cabanas() {
     return () => {
       isMounted.current = false;
     };
+    // api se instancia en el componente y su interceptor toma el token vigente.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   const handleDelete = async (cabanaId) => {
