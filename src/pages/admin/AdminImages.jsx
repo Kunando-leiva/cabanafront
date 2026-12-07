@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
-  Table, Button, Modal, message, Space, Card, Tag, Input, Pagination, 
+  Table, Button, Modal, message, Space, Card, Tag, Input, 
   Image as AntImage, Tooltip, Badge, Select, Typography, Alert, Collapse 
 } from 'antd';
 import { 
-  DeleteOutlined, EyeOutlined, SearchOutlined, LinkOutlined, 
+  DeleteOutlined, SearchOutlined, LinkOutlined, 
   InfoCircleOutlined, ReloadOutlined, ExclamationCircleOutlined,
-  BugOutlined, ApiOutlined, DatabaseOutlined 
+  BugOutlined 
 } from '@ant-design/icons';
 import axios from 'axios';
 import { API_URL } from '../../config';
@@ -282,42 +282,7 @@ router.delete('/:id', auth, isAdmin, deleteImage);
     }
   };
 
-  // Generar recomendaciones basadas en los resultados
-  const generateRecommendations = (results) => {
-    const recommendations = [];
-    
-    // Verificar endpoints DELETE
-    const deleteEndpoints = results.filter(r => r.method === 'DELETE');
-    const workingDelete = deleteEndpoints.filter(r => r.status === '✅ FUNCIONA');
-    
-    if (workingDelete.length === 0) {
-      recommendations.push({
-        type: 'critical',
-        message: '⚠️ NINGÚN endpoint DELETE funciona. Necesitas crear uno en el backend.',
-        action: 'Agregar ruta DELETE /api/images/:id en imageRoutes.js'
-      });
-    } else {
-      workingDelete.forEach(endpoint => {
-        recommendations.push({
-          type: 'success',
-          message: `✅ Usa este endpoint: ${endpoint.method} ${endpoint.url}`,
-          action: `Configurar frontend para usar: ${endpoint.url}`
-        });
-      });
-    }
-    
-    // Verificar si hay imágenes sin cabaña
-    const unassignedImages = imagenes.filter(img => !img.cabanaId && !img.cabanaNombre);
-    if (unassignedImages.length > 0) {
-      recommendations.push({
-        type: 'warning',
-        message: `ℹ️ Hay ${unassignedImages.length} imágenes sin asignar a cabañas`,
-        action: 'Estas imágenes no se pueden eliminar con /api/cabanas/:id/images/:id'
-      });
-    }
-    
-    return recommendations;
-  };
+
 
   // Definición de las columnas de la tabla
   const columns = useMemo(() => [
@@ -493,7 +458,7 @@ router.delete('/:id', auth, isAdmin, deleteImage);
         </Space>
       )
     }
-  ], [deletingId]);
+  ], [deletingId, handleDelete]);
 
   // Obtener imágenes desde la API
   const fetchImages = async () => {
@@ -998,6 +963,8 @@ router.delete('/:id', auth, isAdmin, deleteImage);
   // Efectos para cargar datos iniciales
   useEffect(() => {
     fetchImages();
+    // La carga depende de los filtros; fetchImages lee los valores actuales del render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchText, filterType, filterVisibility]);
 
   // Calcular datos paginados
@@ -1005,6 +972,7 @@ router.delete('/:id', auth, isAdmin, deleteImage);
     const start = (pagination.current - 1) * pagination.pageSize;
     const end = start + pagination.pageSize;
     return imagenes.slice(start, end);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imagenes, pagination.current, pagination.pageSize]);
 
   // Calcular estadísticas
