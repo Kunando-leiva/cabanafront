@@ -5,7 +5,7 @@ import {
   FaCalendarAlt, FaMoneyBillWave, FaHome, FaUser, FaPhone, 
   FaEnvelope, FaComment, FaCalendarDay, FaTag, FaArrowLeft 
 } from 'react-icons/fa';
-import { formatearPrecioArgentino } from '../../config.js';
+import api, { formatearPrecioArgentino } from '../../config.js';
 
 export default function Reservar() {
   const { state } = useLocation();
@@ -190,7 +190,7 @@ const renderDesglosePrecios = useCallback(() => {
   );
 }, [reservaData.desglosePrecios, reservaData.noches, reservaData.total]);
 
-  const handleSubmit = useCallback((e) => {
+  const handleSubmit = useCallback(async (e) => {
     e.preventDefault();
     
     if (!isMounted) return;
@@ -234,7 +234,7 @@ const renderDesglosePrecios = useCallback(() => {
       return;
     }
 
-    // Preparar datos para enviar
+    // El backend vuelve a validar disponibilidad y calcula el precio definitivo.
     const reservaFinal = {
       ...state,
       ...formData,
@@ -243,16 +243,45 @@ const renderDesglosePrecios = useCallback(() => {
       fechaReserva: new Date().toISOString()
     };
 
-    // Simular envío a la API
-    setTimeout(() => {
-      if (!isMounted) return;
-      
-      // Usar replace: true para evitar problemas de navegación
-      navigate('/confirmacion-reserva', { 
-        state: reservaFinal,
-        replace: true 
+    try {
+      const response = await api.post('/api/reservas/solicitud', {
+        cabanaId: state.cabanaId,
+        fechaInicio: state.fechaInicio,
+        fechaFin: state.fechaFin,
+        huesped: {
+          nombre: formData.nombre,
+          dni: formData.dni,
+          email: formData.email,
+          telefono: formData.telefono,
+          direccion: formData.direccion,
+          ciudad: formData.ciudad,
+          comentarios: formData.comentarios
+        }
       });
-    }, 800);
+
+      if (!response.data?.success || !response.data?.data?._id) {
+        throw new Error(response.data?.error || 'No se pudo registrar la solicitud.');
+      }
+
+      if (!isMounted) return;
+      navigate('/confirmacion-reserva', {
+        state: {
+          ...reservaFinal,
+          reservaId: response.data.data._id,
+          estadoReserva: response.data.data.estado,
+          totalConfirmado: response.data.data.precioTotal,
+          precioTotal: response.data.data.precioTotal,
+          precioFormateado: response.data.data.precioTotalFormateado,
+          totalNoches: response.data.data.totalNoches
+        },
+        replace: true
+      });
+    } catch (err) {
+      if (!isMounted) return;
+      setError(err.response?.data?.error || err.message || 'No se pudo registrar la solicitud. Intenta nuevamente.');
+    } finally {
+      if (isMounted) setLoading(false);
+    }
 
   }, [formData, reservaData, state, navigate, isMounted]);
 
