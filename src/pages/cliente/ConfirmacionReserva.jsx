@@ -153,9 +153,8 @@ export default function ConfirmacionReserva() {
 
 *Cabaña:* ${state?.cabanaNombre}
 *Fechas:* ${formatDateSpanish(state?.fechaInicio)} al ${formatDateSpanish(state?.fechaFin)}
-*Noches:* ${precioData?.totalNoches || 'Calculando...'}
-*Check-in:* 12:00 PM
-*Check-out:* 10:00 AM
+*Modalidad:* ${state?.tipoReserva === 'dia' ? 'Alquiler por día' : 'Alojamiento'}
+${state?.tipoReserva === 'dia' ? `*Horario:* ${state?.horaInicio} a ${state?.horaFin}` : `*Noches:* ${precioData?.totalNoches || 'Calculando...'}\n*Check-in:* 15:00\n*Check-out:* 10:00`}
 
 *Desglose de Precios:*
 ${precioData?.desglose?.map(noche => 
@@ -179,9 +178,8 @@ ${precioData?.desglose?.map(noche =>
 =======================
 Cabaña: ${state?.cabanaNombre}
 Fechas: ${formatDateSpanish(state?.fechaInicio)} al ${formatDateSpanish(state?.fechaFin)}
-Noches: ${precioData?.totalNoches || 'Calculando...'}
-Check-in: 12:00 PM
-Check-out: 10:00 AM
+Modalidad: ${state?.tipoReserva === 'dia' ? 'Alquiler por día' : 'Alojamiento'}
+${state?.tipoReserva === 'dia' ? `Horario: ${state?.horaInicio} a ${state?.horaFin}` : `Noches: ${precioData?.totalNoches || 'Calculando...'}\nCheck-in: 15:00\nCheck-out: 10:00`}
 
 DESGLOSE DE PRECIOS
 ===================
@@ -273,36 +271,42 @@ Comentarios: ${state?.comentarios || 'Ninguno'}`;
                     </Col>
                     <Col xs={12} md={6}>
                       <div className="p-3 bg-light rounded-4 h-100 border-0">
-                        <h5 className="h6 h5-md text-muted mb-1"><strong>Noches:</strong></h5>
+                        <h5 className="h6 h5-md text-muted mb-1"><strong>{state?.tipoReserva === 'dia' ? 'Modalidad:' : 'Noches:'}</strong></h5>
                         <p className="h5 h4-md text-success mb-0 fw-bold">
                           <FaBed className="me-2" />
-                          {precioData?.totalNoches || 0} noches
+                          {state?.tipoReserva === 'dia' ? 'Alquiler por día' : (precioData?.totalNoches || 0) + ' noches'}
                         </p>
                       </div>
                     </Col>
                   </Row>
 
                   <Row className="mb-3 mb-md-4 g-3">
-                    <Col xs={12} md={6}>
-                      <div className="p-3 bg-light rounded-4 h-100 border-0">
-                        <h5 className="h6 h5-md text-muted mb-1"><strong>Check-in:</strong></h5>
-                        <p className="h6 h5-md mb-1 fw-semibold">
-                          <FaDoorOpen className="me-2 text-success" />
-                          {formatDateSpanish(state?.fechaInicio)}
-                        </p>
-                        <p className="mb-0 small text-muted"><strong>Horario:</strong> 12:00 PM</p>
-                      </div>
-                    </Col>
-                    <Col xs={12} md={6}>
-                      <div className="p-3 bg-light rounded-4 h-100 border-0">
-                        <h5 className="h6 h5-md text-muted mb-1"><strong>Check-out:</strong></h5>
-                        <p className="h6 h5-md mb-1 fw-semibold">
-                          <FaDoorClosed className="me-2 text-warning" />
-                          {formatDateSpanish(state?.fechaFin)}
-                        </p>
-                        <p className="mb-0 small text-muted"><strong>Horario:</strong> 10:00 AM</p>
-                      </div>
-                    </Col>
+                    {state?.tipoReserva === 'dia' ? (
+                      <Col xs={12}>
+                        <div className="p-3 bg-light rounded-4 h-100 border-0">
+                          <h5 className="h6 h5-md text-muted mb-1"><strong>Día y horario del alquiler:</strong></h5>
+                          <p className="h6 h5-md mb-1 fw-semibold">{formatDateSpanish(state?.fechaInicio)}</p>
+                          <p className="mb-0 small text-muted"><strong>Horario:</strong> {state?.horaInicio} a {state?.horaFin}</p>
+                        </div>
+                      </Col>
+                    ) : (
+                      <>
+                        <Col xs={12} md={6}>
+                          <div className="p-3 bg-light rounded-4 h-100 border-0">
+                            <h5 className="h6 h5-md text-muted mb-1"><strong>Check-in:</strong></h5>
+                            <p className="h6 h5-md mb-1 fw-semibold"><FaDoorOpen className="me-2 text-success" />{formatDateSpanish(state?.fechaInicio)}</p>
+                            <p className="mb-0 small text-muted"><strong>Horario:</strong> 15:00</p>
+                          </div>
+                        </Col>
+                        <Col xs={12} md={6}>
+                          <div className="p-3 bg-light rounded-4 h-100 border-0">
+                            <h5 className="h6 h5-md text-muted mb-1"><strong>Check-out:</strong></h5>
+                            <p className="h6 h5-md mb-1 fw-semibold"><FaDoorClosed className="me-2 text-warning" />{formatDateSpanish(state?.fechaFin)}</p>
+                            <p className="mb-0 small text-muted"><strong>Horario:</strong> 10:00</p>
+                          </div>
+                        </Col>
+                      </>
+                    )}
                   </Row>
 
                   {/* Desglose de precios - CORREGIDO: sin bordes negros */}
@@ -358,7 +362,7 @@ Comentarios: ${state?.comentarios || 'Ninguno'}`;
                           marginTop: '0.5rem'
                         }}
                       >
-                        <h5 className="mb-1 mb-sm-0 h6 h5-md fw-semibold">Total {precioData?.totalNoches} noches</h5>
+                        <h5 className="mb-1 mb-sm-0 h6 h5-md fw-semibold">{state?.tipoReserva === 'dia' ? 'Total alquiler diario' : `Total ${precioData?.totalNoches} noches`}</h5>
                         <h4 className="mb-0 h5 h4-md fw-bold">{precioData?.precioTotalFormateado}</h4>
                       </div>
                     </div>
