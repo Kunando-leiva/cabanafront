@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../../config';
 import DeleteReserva from './DeleteReserva';
 import { Pagination, Form, Row, Col, Button, Badge } from 'react-bootstrap';
-import { FaEdit, FaTrash, FaEye, FaPlus, FaSearch, FaCalendarAlt } from 'react-icons/fa';
+import { FaEdit, FaEye, FaPlus, FaSearch, FaCalendarAlt } from 'react-icons/fa';
 
 export default function ReservasAdmin() {
   const [reservas, setReservas] = useState([]);
@@ -59,6 +59,8 @@ export default function ReservasAdmin() {
   // Cargar reservas al montar o cambiar filtros/página
   useEffect(() => {
     fetchReservas();
+    // fetchReservas utiliza los filtros y la página vigentes al ejecutarse este efecto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, currentPage, filters]);
 
   // Función para manejar cambios en filtros
