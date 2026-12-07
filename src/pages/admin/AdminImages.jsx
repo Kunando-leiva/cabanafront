@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { 
   Table, Button, Modal, message, Space, Card, Tag, Input, 
-  Image as AntImage, Tooltip, Badge, Select, Typography, Alert, Collapse 
+  Image as AntImage, Tooltip, Badge, Select, Alert, Collapse 
 } from 'antd';
 import { 
   DeleteOutlined, SearchOutlined, LinkOutlined, 
@@ -15,7 +15,6 @@ import dayjs from 'dayjs';
 
 const { Search } = Input;
 const { Option } = Select;
-const { Text } = Typography;
 const { confirm } = Modal;
 const { Panel } = Collapse;
 
