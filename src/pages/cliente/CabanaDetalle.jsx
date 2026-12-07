@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
   Container, Row, Col, Card, Button, Alert, Badge, Carousel, Spinner, Overlay, Tooltip
@@ -9,7 +9,6 @@ import {
   FaUtensils, FaBed, FaShower, FaUmbrellaBeach, FaTemperatureHigh, FaQuestionCircle
 } from 'react-icons/fa';
 import { BiFridge } from 'react-icons/bi';
-import { GiElectric } from 'react-icons/gi';
 import { IoIosBonfire } from "react-icons/io";
 import axios from 'axios';
 import CalendarFull from '../../components/CalendarFull';
