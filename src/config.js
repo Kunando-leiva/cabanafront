@@ -1,7 +1,7 @@
 // src/config.js - VERSIÓN SIN LOGS
-export const API_URL = process.env.REACT_APP_API_URL || 'https://backendcabana.onrender.com';
-
 import axios from 'axios';
+
+export const API_URL = process.env.REACT_APP_API_URL || 'https://backendcabana.onrender.com';
 
 const api = axios.create({
   baseURL: API_URL,
