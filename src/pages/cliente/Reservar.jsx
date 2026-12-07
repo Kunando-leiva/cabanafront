@@ -254,6 +254,7 @@ const renderDesglosePrecios = useCallback(() => {
     try {
       const response = await api.post('/api/reservas/solicitud', {
         cabanaId: state.cabanaId,
+        tipoReserva: state.tipoReserva || 'noche',
         fechaInicio: state.fechaInicio,
         fechaFin: state.fechaFin,
         huesped: {
@@ -276,6 +277,9 @@ const renderDesglosePrecios = useCallback(() => {
         state: {
           ...reservaFinal,
           reservaId: response.data.data._id,
+          tipoReserva: response.data.data.tipoReserva || state.tipoReserva || 'noche',
+          horaInicio: response.data.data.horaInicio,
+          horaFin: response.data.data.horaFin,
           estadoReserva: response.data.data.estado,
           totalConfirmado: response.data.data.precioTotal,
           precioTotal: response.data.data.precioTotal,
@@ -363,7 +367,7 @@ const renderDesglosePrecios = useCallback(() => {
             >
               <FaArrowLeft className="me-2" /> Volver
             </Button>
-            <h2 className="text-center mb-4">Confirmar Reserva</h2>
+            <h2 className="text-center mb-4">Confirmar {state?.tipoReserva === 'dia' ? 'Alquiler por día' : 'Reserva'}</h2>
           </div>
           
           {/* Detalles de la Reserva */}
@@ -384,20 +388,29 @@ const renderDesglosePrecios = useCallback(() => {
               </span>
             </div>
             
-            <div className="d-flex justify-content-between mb-2">
-              <span><strong>Check-in:</strong></span>
-              <span>12:00 PM</span>
-            </div>
-
-            <div className="d-flex justify-content-between mb-2">
-              <span><strong>Check-out:</strong></span>
-              <span>10:00 AM</span>
-            </div>
-
-            <div className="d-flex justify-content-between mb-2">
-              <span><strong>Noches:</strong></span>
-              <span>{reservaData.noches}</span>
-            </div>
+            {state?.tipoReserva === 'dia' ? (
+              <>
+                <div className="d-flex justify-content-between mb-2">
+                  <span><strong>Horario:</strong></span>
+                  <span>{state.horaInicio || 'Según configuración'} a {state.horaFin || 'Según configuración'}</span>
+                </div>
+                <div className="d-flex justify-content-between mb-2">
+                  <span><strong>Duración:</strong></span><span>Un día</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="d-flex justify-content-between mb-2">
+                  <span><strong>Check-in:</strong></span><span>15:00</span>
+                </div>
+                <div className="d-flex justify-content-between mb-2">
+                  <span><strong>Check-out:</strong></span><span>10:00</span>
+                </div>
+                <div className="d-flex justify-content-between mb-2">
+                  <span><strong>Noches:</strong></span><span>{reservaData.noches}</span>
+                </div>
+              </>
+            )}
             
             {/* Desglose de precios */}
             {renderDesglosePrecios()}
