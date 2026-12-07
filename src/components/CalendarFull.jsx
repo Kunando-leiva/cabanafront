@@ -145,7 +145,15 @@ const CalendarFull = ({
   const handleDateChange = useCallback((newDateRange) => {
     if (!isMounted.current) return;
     
-    const [start, end] = singleSelection ? [newDateRange, newDateRange] : newDateRange;
+    // react-calendar devuelve un Date en selección única y un array [inicio, fin]
+    // cuando selectRange está activo. En modo rango, el primer clic es una
+    // selección parcial válida, no un rango inválido.
+    const start = singleSelection
+      ? newDateRange
+      : Array.isArray(newDateRange) ? newDateRange[0] : null;
+    const end = singleSelection
+      ? newDateRange
+      : Array.isArray(newDateRange) ? newDateRange[1] : null;
     
     console.log('📅 Nuevo rango:', {
       start: start ? dateToYMD(start) : null,
@@ -158,8 +166,10 @@ const CalendarFull = ({
     setDateRange(newDateRange);
     setError(null);
     
-    if (!start || !end) {
-      if (onDatesSelected) onDatesSelected(null, null);
+    if (!start) return;
+
+    if (!end) {
+      // Esperar el segundo clic sin borrar la selección parcial ni avisar error.
       return;
     }
     
