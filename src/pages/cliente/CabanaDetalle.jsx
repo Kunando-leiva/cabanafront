@@ -338,6 +338,8 @@ export default function CabanaDetalle() {
         cabanaId: id,
         cabanaNombre: cabana.nombre,
         tipoReserva,
+        horaInicio: tipoReserva === 'dia' ? cabana.alquilerDiurno.horaInicio : null,
+        horaFin: tipoReserva === 'dia' ? cabana.alquilerDiurno.horaFin : null,
         fechaInicio: formatDateForAPI(selectedDates.start),
         fechaFin: formatDateForAPI(selectedDates.end),
         precioTotal: precioCalculado.total,
