@@ -5,9 +5,7 @@ import {
   FaSignOutAlt, 
   FaCalendarDay, 
   FaClock, 
-  FaUser, 
   FaSun,
-  FaNewspaper,
   FaDollarSign,
   FaCloudSun,
   FaThermometerHalf,
@@ -38,7 +36,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 
 export default function Dashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -49,7 +47,7 @@ export default function Dashboard() {
   const [dolarData, setDolarData] = useState(null);
   const [loadingDolar, setLoadingDolar] = useState(false);
   const [errorDolar, setErrorDolar] = useState(null);
-  const [noticias, setNoticias] = useState([]);
+  const [, setNoticias] = useState([]);
   const [pronostico, setPronostico] = useState([]);
   const [loadingPronostico, setLoadingPronostico] = useState(false);
   const [errorPronostico, setErrorPronostico] = useState(null);
@@ -424,11 +422,6 @@ export default function Dashboard() {
     fetchDolarData();
   };
 
-  // Refrescar pronóstico
-  const handleRefreshPronostico = () => {
-    fetchPronosticoSemanal(ciudad);
-  };
-
   // Recargar datos automáticamente
   useEffect(() => {
     const timer = setInterval(() => {
@@ -461,6 +454,8 @@ export default function Dashboard() {
       clearInterval(dolarTimer);
       clearInterval(pronosticoTimer);
     };
+    // Inicialización de temporizadores y carga inicial del dashboard.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const formatDate = (date) => {
