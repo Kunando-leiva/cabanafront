@@ -17,7 +17,7 @@ const CalendarFull = ({
   singleSelection = false,
   tipoReserva = 'noche'
 }) => {
-  const [dateRange, setDateRange] = useState([null, null]);
+  const [dateRange, setDateRange] = useState(singleSelection ? null : [null, null]);
   const [occupiedNights, setOccupiedNights] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -108,6 +108,8 @@ const CalendarFull = ({
     if (!startDate || !endDate) return false;
     if (singleSelection) {
       if (startDate.getTime() !== endDate.getTime()) return false;
+      const today = normalizeDate(new Date());
+      if (startDate < today) return false;
       return allowSelectOccupied || !occupiedNights.includes(dateToYMD(startDate));
     }
     if (startDate >= endDate) return false;
@@ -206,7 +208,7 @@ const CalendarFull = ({
       classes.push('occupied-night');
     }
     
-    if (dateRange[0] && dateRange[1]) {
+    if (Array.isArray(dateRange) && dateRange[0] && dateRange[1]) {
       const start = normalizeDate(dateRange[0]);
       const end = normalizeDate(dateRange[1]);
       const current = normalizeDate(date);
@@ -226,7 +228,7 @@ const CalendarFull = ({
   }, [occupiedNights, dateRange, normalizeDate, dateToYMD]);
 
   const noches = useMemo(() => {
-    if (!dateRange[0] || !dateRange[1]) return 0;
+    if (!Array.isArray(dateRange) || !dateRange[0] || !dateRange[1]) return 0;
     
     const start = normalizeDate(dateRange[0]);
     const end = normalizeDate(dateRange[1]);
@@ -302,7 +304,7 @@ const CalendarFull = ({
         </div>
       </div>
       
-      {showTotal && dateRange[0] && dateRange[1] && (
+      {showTotal && Array.isArray(dateRange) && dateRange[0] && dateRange[1] && (
         <div className="calendar-summary mt-3 p-3 bg-light rounded">
           <div className="d-flex justify-content-between">
             <span>Estadía:</span>
