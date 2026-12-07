@@ -105,6 +105,20 @@ export default function ConfirmacionReserva() {
 
   // Calcular precio cuando se monta el componente
   useEffect(() => {
+    if (state?.totalConfirmado > 0 && Array.isArray(state?.precioDesglose)) {
+      setPrecioData({
+        success: true,
+        precioTotal: state.totalConfirmado,
+        precioTotalFormateado: state.precioFormateado,
+        totalNoches: state.totalNoches,
+        desglose: state.precioDesglose,
+        cuentaPorTipo: state.cuentaPorTipo
+      });
+      setLoading(false);
+      setError('');
+      return;
+    }
+
     const calcularPrecio = async () => {
       if (!state?.fechaInicio || !state?.fechaFin) return;
 
