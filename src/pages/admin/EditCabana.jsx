@@ -29,7 +29,8 @@ export default function EditCabana() {
     disponibilidad: true,
     reglas: '',
     dimensiones: '',
-    habitaciones: 1
+    habitaciones: 1,
+    alquilerDiurno: { habilitado: false, horaInicio: '10:00', horaFin: '20:00', precio: 0 }
   });
 
   // Servicios disponibles
@@ -92,7 +93,13 @@ export default function EditCabana() {
           disponibilidad: cabana.disponibilidad !== false,
           reglas: cabana.reglas || '',
           dimensiones: cabana.dimensiones || '',
-          habitaciones: cabana.habitaciones || 1
+          habitaciones: cabana.habitaciones || 1,
+          alquilerDiurno: {
+            habilitado: cabana.alquilerDiurno?.habilitado === true,
+            horaInicio: cabana.alquilerDiurno?.horaInicio || '10:00',
+            horaFin: cabana.alquilerDiurno?.horaFin || '20:00',
+            precio: Number(cabana.alquilerDiurno?.precio || 0)
+          }
         });
 
       } catch (error) {
@@ -113,6 +120,13 @@ export default function EditCabana() {
       ...prev,
       [name]: type === 'checkbox' ? checked : 
               (type === 'number' ? parseFloat(value) || 0 : value)
+    }));
+  };
+
+  const handleAlquilerDiurnoChange = (field, value) => {
+    setCabanaData(prev => ({
+      ...prev,
+      alquilerDiurno: { ...prev.alquilerDiurno, [field]: value }
     }));
   };
 
@@ -361,6 +375,7 @@ const handleSubmit = async (e) => {
       reglas: cabanaData.reglas || '',
       dimensiones: cabanaData.dimensiones || '',
       habitaciones: cabanaData.habitaciones.toString(),
+      alquilerDiurno: JSON.stringify(cabanaData.alquilerDiurno),
       // ✅✅✅ ENVIAR COMO STRING JSON VÁLIDO
       imagesToDelete: '[]', // Array vacío
       // Enviar TODAS las imágenes que queremos conservar
@@ -623,6 +638,47 @@ const handleSubmit = async (e) => {
                   </Form.Group>
                 </Col>
               </Row>
+
+              <h4 className="mb-4 mt-4 border-bottom pb-2">Alquiler por día</h4>
+              <Form.Group className="mb-3">
+                <Form.Check
+                  type="switch"
+                  id="alquiler-diurno-switch"
+                  label={cabanaData.alquilerDiurno.habilitado ? 'Alquiler por día habilitado' : 'Alquiler por día deshabilitado'}
+                  checked={cabanaData.alquilerDiurno.habilitado}
+                  onChange={(e) => handleAlquilerDiurnoChange('habilitado', e.target.checked)}
+                  disabled={loading.saving}
+                />
+              </Form.Group>
+              <Row>
+                <Col md={4}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Hora de ingreso</Form.Label>
+                    <Form.Control type="time" value={cabanaData.alquilerDiurno.horaInicio}
+                      onChange={(e) => handleAlquilerDiurnoChange('horaInicio', e.target.value)}
+                      disabled={loading.saving || !cabanaData.alquilerDiurno.habilitado} />
+                  </Form.Group>
+                </Col>
+                <Col md={4}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Hora de salida</Form.Label>
+                    <Form.Control type="time" value={cabanaData.alquilerDiurno.horaFin}
+                      onChange={(e) => handleAlquilerDiurnoChange('horaFin', e.target.value)}
+                      disabled={loading.saving || !cabanaData.alquilerDiurno.habilitado} />
+                  </Form.Group>
+                </Col>
+                <Col md={4}>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Precio fijo por día ($)</Form.Label>
+                    <Form.Control type="number" min="1" step="1" value={cabanaData.alquilerDiurno.precio}
+                      onChange={(e) => handleAlquilerDiurnoChange('precio', Number(e.target.value) || 0)}
+                      disabled={loading.saving || !cabanaData.alquilerDiurno.habilitado} />
+                  </Form.Group>
+                </Col>
+              </Row>
+              <Alert variant="info" className="small">
+                El alquiler por día bloquea la fecha completa y no puede combinarse con alojamiento ese mismo día.
+              </Alert>
 
               <h4 className="mb-4 mt-4 border-bottom pb-2">Servicios</h4>
               
