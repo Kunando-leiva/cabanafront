@@ -52,11 +52,11 @@ const AdminImages = () => {
   const [diagnosticResults, setDiagnosticResults] = useState(null);
   const [testingEndpoints, setTestingEndpoints] = useState(false);
 
-  // 🔥🔥🔥 FUNCIÓN DE DIAGNÓSTICO MEJORADA Y ROBUSTA
+  // Diagnóstico de solo lectura: nunca ejecuta DELETE ni modifica imágenes.
   const runDiagnostic = useCallback(async () => {
     setTestingEndpoints(true);
     setDiagnosticResults(null);
-    
+
     try {
       const token = localStorage.getItem('token');
       if (!token) {
@@ -64,224 +64,78 @@ const AdminImages = () => {
         return;
       }
 
-      message.info('🔍 Iniciando diagnóstico de endpoints...');
-      
-      // Usar IDs reales de las imágenes disponibles
-      const sampleImages = imagenes.slice(0, 2); // Tomar primeras 2 imágenes
-      const testEndpoints = [];
+      const endpoint = '/api/cabanas/images/all';
+      const startedAt = Date.now();
 
-      // Endpoints GET (siempre deberían funcionar)
-      testEndpoints.push(
-        { method: 'GET', url: '/api/cabanas/images/all', description: 'Obtener todas las imágenes' }
-      );
+      try {
+        const response = await axios.get(`${API_URL}${endpoint}`, {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 8000
+        });
 
-      // Si hay imágenes, probar endpoints específicos
-      if (sampleImages.length > 0) {
-        const firstImage = sampleImages[0];
-        
-        testEndpoints.push(
-          { 
-            method: 'GET', 
-            url: `/api/images/${firstImage._id}`, 
-            description: 'Obtener imagen específica por ID' 
-          },
-          { 
-            method: 'DELETE', 
-            url: `/api/images/${firstImage._id}`, 
-            description: 'Eliminar imagen por ID (método principal)' 
-          }
-        );
-
-        // Si la imagen está asignada a una cabaña, probar ese endpoint
-        if (firstImage.cabanaId) {
-          testEndpoints.push({
-            method: 'DELETE', 
-            url: `/api/cabanas/${firstImage.cabanaId}/images/${firstImage._id}`, 
-            description: 'Eliminar imagen desde cabaña' 
-          });
-        }
-      }
-
-      // Endpoints alternativos
-      testEndpoints.push(
-        { 
-          method: 'POST', 
-          url: '/api/images/delete', 
-          data: { docId: 'test-id', fileId: 'test-id' },
-          description: 'Eliminar con POST (alternativa)' 
-        },
-        { 
-          method: 'DELETE', 
-          url: '/api/images', 
-          data: { docId: 'test-id', fileId: 'test-id' },
-          description: 'Eliminar con body en DELETE' 
-        }
-      );
-
-      const results = [];
-      
-      for (const endpoint of testEndpoints) {
-        let startTime = Date.now();
-        let responseTime = 0;
-        
-        try {
-          const config = {
-            method: endpoint.method,
-            url: `${API_URL}${endpoint.url}`,
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            },
-            timeout: 8000
-          };
-
-          // Agregar data solo si existe
-          if (endpoint.data) {
-            config.data = endpoint.data;
-          }
-
-          const response = await axios(config);
-          responseTime = Date.now() - startTime;
-          
-          results.push({
-            method: endpoint.method,
-            url: endpoint.url,
-            description: endpoint.description,
-            status: '✅ FUNCIONA',
+        const report = {
+          timestamp: new Date().toLocaleString(),
+          totalEndpoints: 1,
+          workingEndpoints: 1,
+          failedTests: 0,
+          results: [{
+            method: 'GET',
+            url: endpoint,
+            description: 'Consultar imágenes registradas',
+            status: 'FUNCIONA',
             statusCode: response.status,
-            responseTime: `${responseTime}ms`,
-            success: response.data?.success,
-            message: response.data?.message || 'OK'
-          });
-          
-        } catch (error) {
-          responseTime = Date.now() - startTime;
-          
-          const errorData = {
-            method: endpoint.method,
-            url: endpoint.url,
-            description: endpoint.description,
-            status: '❌ FALLA',
-            statusCode: error.response?.status || 0,
-            responseTime: `${responseTime}ms`,
-            error: error.response?.data?.error || error.message,
-            errorType: error.code || 'Unknown'
-          };
+            responseTime: `${Date.now() - startedAt}ms`,
+            message: 'Consulta de solo lectura completada'
+          }],
+          recommendations: [{
+            type: 'info',
+            title: 'Diagnóstico seguro completado',
+            action: 'Este diagnóstico no prueba ni ejecuta eliminaciones para proteger las imágenes reales.'
+          }],
+          summary: 'La consulta de imágenes respondió correctamente. Las operaciones DELETE no se probaron.'
+        };
 
-          // Clasificar el error
-          if (error.response?.status === 404) {
-            errorData.errorCategory = 'ENDPOINT_NO_ENCONTRADO';
-            errorData.solution = 'El endpoint no existe. Verifica la ruta en el backend.';
-          } else if (error.response?.status === 401 || error.response?.status === 403) {
-            errorData.errorCategory = 'SIN_PERMISOS';
-            errorData.solution = 'Falta autenticación o permisos insuficientes.';
-          } else if (error.code === 'ECONNABORTED') {
-            errorData.errorCategory = 'TIMEOUT';
-            errorData.solution = 'El servidor tardó demasiado en responder.';
-          } else if (!error.response) {
-            errorData.errorCategory = 'SIN_CONEXION';
-            errorData.solution = 'No hay conexión con el servidor.';
-          }
-
-          results.push(errorData);
-        }
-        
-        // Pequeña pausa para no saturar el servidor
-        await new Promise(resolve => setTimeout(resolve, 600));
-      }
-
-      // Analizar resultados
-      const workingEndpoints = results.filter(r => r.status === '✅ FUNCIONA');
-      const deleteEndpoints = results.filter(r => r.method === 'DELETE');
-      const workingDeleteEndpoints = deleteEndpoints.filter(r => r.status === '✅ FUNCIONA');
-
-      // Generar recomendaciones
-      const recommendations = [];
-      
-      if (workingDeleteEndpoints.length === 0) {
-        recommendations.push({
-          type: 'error',
-          title: 'CRÍTICO: No hay endpoints DELETE funcionando',
-          action: 'Necesitas agregar un endpoint DELETE en el backend.',
-          code: `// En imageRoutes.js agrega:
-router.delete('/:id', auth, isAdmin, deleteImage);`
-        });
-      } else {
-        workingDeleteEndpoints.forEach(ep => {
-          recommendations.push({
-            type: 'success',
-            title: `Usar este endpoint: ${ep.method} ${ep.url}`,
-            action: `El frontend debería usar: ${ep.url}`
-          });
-        });
-      }
-
-      // Preparar reporte final
-      const diagnosticReport = {
-        timestamp: new Date().toLocaleString(),
-        totalEndpoints: testEndpoints.length,
-        workingEndpoints: workingEndpoints.length,
-        failedTests: results.length - workingEndpoints.length,
-        deleteEndpointsWorking: workingDeleteEndpoints.length,
-        deleteEndpointsTotal: deleteEndpoints.length,
-        results: results,
-        recommendations: recommendations,
-        summary: `✅ ${workingEndpoints.length}/${results.length} endpoints funcionan`
-      };
-
-      setDiagnosticResults(diagnosticReport);
-      
-      // Mostrar alerta con resumen
-      if (workingDeleteEndpoints.length > 0) {
+        setDiagnosticResults(report);
         Modal.success({
-          title: '✅ Diagnóstico completado',
-          content: (
-            <div>
-              <p><strong>Resultado:</strong> {diagnosticReport.summary}</p>
-              <p><strong>Endpoints DELETE funcionando:</strong> {workingDeleteEndpoints.length}</p>
-              <p>Usa el endpoint: <code>{workingDeleteEndpoints[0]?.method} {workingDeleteEndpoints[0]?.url}</code></p>
-            </div>
-          )
+          title: 'Diagnóstico seguro completado',
+          content: 'La consulta de imágenes respondió correctamente. No se ejecutaron operaciones que puedan borrar archivos.'
         });
-      } else {
-        Modal.error({
-          title: '❌ Problema detectado',
-          width: 700,
-          content: (
-            <div>
-              <p><strong>Ningún endpoint DELETE funciona.</strong></p>
-              <p>Esto impide eliminar imágenes desde el panel de administración.</p>
-              
-              <div style={{ marginTop: 16, padding: 12, background: '#fff2e8', borderRadius: 4 }}>
-                <h4>🔧 Solución:</h4>
-                <p>Agrega este código a <code>imageRoutes.js</code>:</p>
-                <pre style={{ 
-                  backgroundColor: '#f5f5f5', 
-                  padding: '12px', 
-                  borderRadius: '4px',
-                  fontSize: '11px',
-                  overflow: 'auto'
-                }}>
-{`// Agrega esta línea a tus rutas:
-router.delete('/:id', auth, isAdmin, deleteImage);
+      } catch (error) {
+        const report = {
+          timestamp: new Date().toLocaleString(),
+          totalEndpoints: 1,
+          workingEndpoints: 0,
+          failedTests: 1,
+          results: [{
+            method: 'GET',
+            url: endpoint,
+            description: 'Consultar imágenes registradas',
+            status: 'FALLA',
+            statusCode: error.response?.status || 0,
+            responseTime: `${Date.now() - startedAt}ms`,
+            error: error.response?.data?.error || error.message
+          }],
+          recommendations: [{
+            type: 'error',
+            title: 'No se pudo consultar el listado',
+            action: 'Revisar conexión, autenticación y disponibilidad del endpoint en el backend.'
+          }],
+          summary: 'Falló la consulta de solo lectura. No se modificó ningún archivo.'
+        };
 
-// Y asegúrate que deleteImage en imageController.js use:
-// const { id } = req.params; // ✅ Correcto
-// NO: const { docId, fileId } = req.body; // ❌ Incorrecto`}</pre>
-              </div>
-            </div>
-          )
+        setDiagnosticResults(report);
+        Modal.error({
+          title: 'Falló el diagnóstico',
+          content: report.summary
         });
       }
-
     } catch (error) {
       message.error(`Error: ${error.message}`);
     } finally {
       setTestingEndpoints(false);
     }
-  }, [imagenes]);
-
-
+  }, []);
+  
   // Función para eliminar imágenes con estrategia inteligente
   const handleDelete = useCallback(async (record) => {
     if (!record || !record._id) {
