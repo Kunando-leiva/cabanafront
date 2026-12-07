@@ -154,7 +154,7 @@ export default function ConfirmacionReserva() {
 *Cabaña:* ${state?.cabanaNombre}
 *Fechas:* ${formatDateSpanish(state?.fechaInicio)} al ${formatDateSpanish(state?.fechaFin)}
 *Modalidad:* ${state?.tipoReserva === 'dia' ? 'Alquiler por día' : 'Alojamiento'}
-${state?.tipoReserva === 'dia' ? `*Horario:* ${state?.horaInicio} a ${state?.horaFin}` : `*Noches:* ${precioData?.totalNoches || 'Calculando...'}\n*Check-in:* 15:00\n*Check-out:* 10:00`}
+${state?.tipoReserva === 'dia' ? `*Horario:* ${state?.horaInicio} a ${state?.horaFin}` : `*Noches:* ${precioData?.totalNoches || 'Calculando...'}\n*Check-in:* 12:00\n*Check-out:* 10:00`}
 
 *Desglose de Precios:*
 ${precioData?.desglose?.map(noche => 
@@ -179,7 +179,7 @@ ${precioData?.desglose?.map(noche =>
 Cabaña: ${state?.cabanaNombre}
 Fechas: ${formatDateSpanish(state?.fechaInicio)} al ${formatDateSpanish(state?.fechaFin)}
 Modalidad: ${state?.tipoReserva === 'dia' ? 'Alquiler por día' : 'Alojamiento'}
-${state?.tipoReserva === 'dia' ? `Horario: ${state?.horaInicio} a ${state?.horaFin}` : `Noches: ${precioData?.totalNoches || 'Calculando...'}\nCheck-in: 15:00\nCheck-out: 10:00`}
+${state?.tipoReserva === 'dia' ? `Horario: ${state?.horaInicio} a ${state?.horaFin}` : `Noches: ${precioData?.totalNoches || 'Calculando...'}\nCheck-in: 12:00\nCheck-out: 10:00`}
 
 DESGLOSE DE PRECIOS
 ===================
@@ -295,7 +295,7 @@ Comentarios: ${state?.comentarios || 'Ninguno'}`;
                           <div className="p-3 bg-light rounded-4 h-100 border-0">
                             <h5 className="h6 h5-md text-muted mb-1"><strong>Check-in:</strong></h5>
                             <p className="h6 h5-md mb-1 fw-semibold"><FaDoorOpen className="me-2 text-success" />{formatDateSpanish(state?.fechaInicio)}</p>
-                            <p className="mb-0 small text-muted"><strong>Horario:</strong> 15:00</p>
+                            <p className="mb-0 small text-muted"><strong>Horario:</strong> 12:00</p>
                           </div>
                         </Col>
                         <Col xs={12} md={6}>
