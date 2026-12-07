@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { API_URL } from '../../config'; // Asegúrate de que la ruta sea correcta
 
@@ -8,6 +9,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
+  const routerLocation = useLocation();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,7 +62,7 @@ export default function Login() {
 
       login(user, token);
 
-      const redirectPath = determineRedirectPath(user.rol, location);
+      const redirectPath = determineRedirectPath(user.rol, routerLocation);
       window.location.href = redirectPath;
 
     } catch (err) {
@@ -98,7 +100,7 @@ export default function Login() {
         </div>
         
         <div className="card-body">
-          {location.state?.from && (
+          {routerLocation.state?.from && (
             <div className="alert alert-warning text-center">
               Debes iniciar sesión para acceder a esta página
             </div>
