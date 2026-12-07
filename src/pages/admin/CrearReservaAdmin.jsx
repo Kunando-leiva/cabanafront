@@ -649,8 +649,8 @@ const CrearReservaAdmin = () => {
                   singleSelection={tipoReserva === 'dia'}
                   onDatesSelected={(start, end) => {
                     console.log('📅 Fechas seleccionadas en calendario:', {
-                      start: start ? new Date(start).toISOString().split('T')[0] : null,
-                      end: end ? new Date(end).toISOString().split('T')[0] : null
+                      start: start ? formatDateForAPI(start) : null,
+                      end: end ? formatDateForAPI(end) : null
                     });
                     
                     if (start && end) {
