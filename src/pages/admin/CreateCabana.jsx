@@ -159,7 +159,17 @@ const CreateCabana = () => {
 };
 
 const triggerFileInput = () => {
-  fileInputRef.current.click();
+  fileInputRef.current?.click();
+};
+
+const removeImage = (index) => {
+  setImages((currentImages) => {
+    const imageToRemove = currentImages[index];
+    if (imageToRemove?.previewUrl) {
+      URL.revokeObjectURL(imageToRemove.previewUrl);
+    }
+    return currentImages.filter((_, imageIndex) => imageIndex !== index);
+  });
 };
 
   const handleImageUpload = (e) => {
