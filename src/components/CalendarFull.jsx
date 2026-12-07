@@ -13,7 +13,9 @@ const CalendarFull = ({
   precioPorNoche,
   showInline = false,
   showTotal = true,
-  allowSelectOccupied = false // 👈 NUEVO PROP (por defecto FALSE)
+  allowSelectOccupied = false,
+  singleSelection = false,
+  tipoReserva = 'noche'
 }) => {
   const [dateRange, setDateRange] = useState([null, null]);
   const [occupiedNights, setOccupiedNights] = useState([]);
@@ -63,7 +65,7 @@ const CalendarFull = ({
         
         console.log(`📡 Obteniendo fechas ocupadas ${idToFetch ? `para cabaña ${idToFetch}` : 'para TODAS las cabañas'}`);
         
-        const occupiedData = await getOccupiedDates(idToFetch);
+        const occupiedData = await getOccupiedDates(idToFetch, tipoReserva);
         
         if (!isMounted.current) return;
         
@@ -94,7 +96,7 @@ const CalendarFull = ({
     };
 
     fetchOccupiedDates();
-  }, [cabanaId]);
+  }, [cabanaId, tipoReserva]);
 
   // ✅ VALIDACIÓN - Solo verifica noches ocupadas (ahora condicional)
   const isValidRange = useCallback((start, end) => {
@@ -104,6 +106,10 @@ const CalendarFull = ({
     const endDate = normalizeDate(end);
     
     if (!startDate || !endDate) return false;
+    if (singleSelection) {
+      if (startDate.getTime() !== endDate.getTime()) return false;
+      return allowSelectOccupied || !occupiedNights.includes(dateToYMD(startDate));
+    }
     if (startDate >= endDate) return false;
     
     const today = normalizeDate(new Date());
@@ -128,18 +134,19 @@ const CalendarFull = ({
     }
     
     return true;
-  }, [occupiedNights, normalizeDate, dateToYMD, allowSelectOccupied]);
+  }, [occupiedNights, normalizeDate, dateToYMD, allowSelectOccupied, singleSelection]);
 
   const handleDateChange = useCallback((newDateRange) => {
     if (!isMounted.current) return;
     
-    const [start, end] = newDateRange;
+    const [start, end] = singleSelection ? [newDateRange, newDateRange] : newDateRange;
     
     console.log('📅 Nuevo rango:', {
       start: start ? dateToYMD(start) : null,
       end: end ? dateToYMD(end) : null,
       modo: cabanaId ? 'por cabaña' : 'global',
-      allowSelectOccupied
+      allowSelectOccupied,
+      singleSelection
     });
     
     setDateRange(newDateRange);
@@ -158,7 +165,7 @@ const CalendarFull = ({
       setError('Las fechas seleccionadas no están disponibles');
       if (onDatesSelected) onDatesSelected(null, null);
     }
-  }, [isValidRange, onDatesSelected, dateToYMD, cabanaId, allowSelectOccupied]);
+  }, [isValidRange, onDatesSelected, dateToYMD, cabanaId, allowSelectOccupied, singleSelection]);
 
   // 🔥 TILE DISABLED - MODIFICADO PARA USAR allowSelectOccupied
   const tileDisabled = useCallback(({ date, view }) => {
@@ -244,7 +251,7 @@ const CalendarFull = ({
       <Calendar
         onChange={handleDateChange}
         value={dateRange}
-        selectRange={true}
+        selectRange={!singleSelection}
         tileDisabled={tileDisabled}
         tileClassName={tileClassName}
         minDate={new Date()}
