@@ -726,8 +726,8 @@ router.delete('/:id', auth, isAdmin, deleteImage);
           type={diagnosticResults.workingEndpoints > 0 ? "success" : "error"}
           message={`${diagnosticResults.workingEndpoints}/${diagnosticResults.totalEndpoints} endpoints funcionan`}
           description={diagnosticResults.workingEndpoints === 0 ? 
-            "Ningún endpoint DELETE funciona. Necesitas configurar el backend." : 
-            "Algunos endpoints están funcionando correctamente."
+            "No se pudo consultar el listado de imágenes. Revisá la conexión y el endpoint del backend." : 
+            "La consulta de solo lectura respondió correctamente. Las eliminaciones no se prueban desde este diagnóstico."
           }
           style={{ marginBottom: 16 }}
         />
