@@ -215,8 +215,16 @@ Comentarios: ${state?.comentarios || 'Ninguno'}`;
             <FaCheckCircle size={32} className="mb-2 d-sm-none opacity-90" />
             <h1 className="h3 h2-md mb-0 fw-semibold">¡Tu solicitud de reserva está generada!</h1>
             <p className="lead lead-sm mb-0 mt-2 px-2 opacity-85">
-              Elegí el método por donde te querés comunicar con nosotros para finalizar
+              Tu solicitud fue registrada y está pendiente de confirmación por nuestro equipo
             </p>
+            {state?.reservaId && (
+              <div className="mt-3">
+                <Badge bg="dark" className="px-3 py-2">
+                  Solicitud N.º {String(state.reservaId).slice(-8).toUpperCase()}
+                </Badge>
+                <div className="small mt-2">Estado: pendiente de confirmación</div>
+              </div>
+            )}
           </Card.Header>
           
           <Card.Body className="p-3 p-md-4" style={{ backgroundColor: '#ffffff' }}>
