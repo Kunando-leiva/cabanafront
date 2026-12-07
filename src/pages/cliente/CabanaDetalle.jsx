@@ -66,6 +66,7 @@ export default function CabanaDetalle() {
 
   const [occupiedDates, setOccupiedDates] = useState([]);
   const [loadingOccupiedDates, setLoadingOccupiedDates] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState('');
    const [showTooltip, setShowTooltip] = useState(false);
   const tooltipTarget = useRef(null);
 
@@ -178,6 +179,7 @@ export default function CabanaDetalle() {
         
       } catch (error) {
         setOccupiedDates([]);
+        setAvailabilityError('No pudimos verificar las fechas disponibles. Por seguridad, no se pueden iniciar reservas hasta recuperar la conexión.');
       } finally {
         setLoadingOccupiedDates(false);
       }
@@ -253,6 +255,11 @@ export default function CabanaDetalle() {
 
   // 🔥 HANDLE RESERVAR CORREGIDO
   const handleReservar = () => {
+    if (availabilityError || !Array.isArray(occupiedDates)) {
+      setError('No se pudo verificar la disponibilidad. Actualiza la página e intenta nuevamente.');
+      return;
+    }
+
     if (!selectedDates.start || !selectedDates.end) {
       setError('Selecciona un rango de fechas válido');
       return;
@@ -335,11 +342,11 @@ export default function CabanaDetalle() {
     );
   }
 
-  if (error || !cabana) return (
+  if (error || availabilityError || !cabana) return (
     <Container className="my-5">
       <Alert variant="danger" className="text-center">
         <Alert.Heading>Error al cargar la cabaña</Alert.Heading>
-        <p>{error}</p>
+        <p>{error || availabilityError}</p>
         <div className="mt-3">
           <Button 
             variant="primary" 
