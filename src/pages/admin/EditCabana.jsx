@@ -696,16 +696,9 @@ const handleSubmit = async (e) => {
                       accept="image/*"
                       onChange={handleFileSelect}
                       style={{ display: 'none' }}
-                      disabled={uploading || cabanaData.imagenes.length >= 10}
+                      disabled={loading.saving || cabanaData.imagenes.length >= 10}
                     />
                   </label>
-                  
-                  {uploading && (
-                    <div className="d-flex align-items-center">
-                      <Spinner animation="border" size="sm" className="me-2" />
-                      <span>Subiendo...</span>
-                    </div>
-                  )}
                   
                   {cabanaData.imagenes.length > 0 && (
                     <Button 
@@ -821,7 +814,7 @@ const handleSubmit = async (e) => {
                 <Button 
                   variant="primary" 
                   type="submit" 
-                  disabled={loading.saving || loading.deleting || uploading}
+                  disabled={loading.saving || loading.deleting}
                 >
                   {loading.saving ? (
                     <>
