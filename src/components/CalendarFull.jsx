@@ -80,7 +80,6 @@ const CalendarFull = ({
         console.error('❌ Error:', err);
         setError('Error al cargar la disponibilidad');
         setOccupiedNights([]);
-        setCheckInDays([]);
       } finally {
         if (isMounted.current) {
           timeoutRef.current = setTimeout(() => {
@@ -213,7 +212,7 @@ const CalendarFull = ({
     }
     
     return classes.join(' ');
-  }, [occupiedNights, checkInDays, dateRange, normalizeDate, dateToYMD]);
+  }, [occupiedNights, dateRange, normalizeDate, dateToYMD]);
 
   const noches = useMemo(() => {
     if (!dateRange[0] || !dateRange[1]) return 0;
