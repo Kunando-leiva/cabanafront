@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Container, Card, Form, Button, Alert, Spinner, ListGroup, Badge } from 'react-bootstrap';
 import { 
   FaCalendarAlt, FaMoneyBillWave, FaHome, FaUser, FaPhone, 
-  FaEnvelope, FaComment, FaCalendarDay, FaTag, FaArrowLeft 
+  FaEnvelope, FaComment, FaTag, FaArrowLeft 
 } from 'react-icons/fa';
 import api, { formatearPrecioArgentino } from '../../config.js';
 
@@ -228,7 +228,7 @@ const renderDesglosePrecios = useCallback(() => {
     }
 
     // Validar teléfono
-    if (!/^[\d\s\-\(\)\+]+$/.test(formData.telefono)) {
+    if (!/^[\d\s\-()+]+$/.test(formData.telefono)) {
       setError('Ingrese un teléfono válido');
       setLoading(false);
       return;
