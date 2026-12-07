@@ -16,7 +16,6 @@ export default function EditCabana() {
   const [loading, setLoading] = useState({ initial: true, saving: false, deleting: false });
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [uploading, setUploading] = useState(false);
 
   // Estado inicial
   const [cabanaData, setCabanaData] = useState({
