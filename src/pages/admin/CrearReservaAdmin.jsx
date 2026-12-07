@@ -11,7 +11,7 @@ import { FaCalendarAlt, FaMoneyBillWave, FaTag, FaUser, FaPhone, FaEnvelope, FaH
 import CalendarFull from '../../components/CalendarFull';
 
 const CrearReservaAdmin = () => {
-  const { user, token, isAuthenticated, logout, isAdmin } = useAuth();
+  const { token, isAuthenticated, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [cabanas, setCabanas] = useState([]);
   const [loading, setLoading] = useState({
