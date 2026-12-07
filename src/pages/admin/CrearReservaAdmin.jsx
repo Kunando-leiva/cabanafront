@@ -597,7 +597,9 @@ const CrearReservaAdmin = () => {
                   value={formData.cabanaId}
                   onChange={(e) => {
                     setFormData({...formData, cabanaId: e.target.value});
+                    setTipoReserva('noche');
                     setSelectedDates({ start: null, end: null });
+                    setError('');
                   }}
                   required
                   disabled={loading.initial || loading.form}
