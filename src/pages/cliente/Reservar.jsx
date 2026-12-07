@@ -272,7 +272,9 @@ const renderDesglosePrecios = useCallback(() => {
           totalConfirmado: response.data.data.precioTotal,
           precioTotal: response.data.data.precioTotal,
           precioFormateado: response.data.data.precioTotalFormateado,
-          totalNoches: response.data.data.totalNoches
+          totalNoches: response.data.data.totalNoches,
+          precioDesglose: response.data.data.desglose,
+          cuentaPorTipo: response.data.data.cuentaPorTipo
         },
         replace: true
       });
