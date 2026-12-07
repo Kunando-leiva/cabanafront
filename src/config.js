@@ -39,11 +39,11 @@ api.interceptors.response.use(
 );
 
 // 🔥 VERSIÓN SIMPLIFICADA - Confía en el backend
-export const getOccupiedDates = async (cabanaId = null) => {
+export const getOccupiedDates = async (cabanaId = null, tipoReserva = 'noche') => {
   try {
     const url = cabanaId 
-      ? `/api/reservas/ocupadas?cabanaId=${cabanaId}`
-      : '/api/reservas/ocupadas';
+      ? `/api/reservas/ocupadas?cabanaId=${cabanaId}&tipoReserva=${tipoReserva}`
+      : `/api/reservas/ocupadas?tipoReserva=${tipoReserva}`;
     
     const response = await api.get(url, {
       timeout: 8000
