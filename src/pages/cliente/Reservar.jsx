@@ -61,15 +61,23 @@ export default function Reservar() {
     }
 
     try {
-      const fechaInicio = new Date(state.fechaInicio);
-      const fechaFin = new Date(state.fechaFin);
+      const parseLocalDate = (value) => {
+        if (typeof value === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+          const [year, month, day] = value.split('-').map(Number);
+          return new Date(year, month - 1, day);
+        }
+        return new Date(value);
+      };
+      const fechaInicio = parseLocalDate(state.fechaInicio);
+      const fechaFin = parseLocalDate(state.fechaFin);
       
       if (isNaN(fechaInicio.getTime()) || isNaN(fechaFin.getTime())) {
         throw new Error('Fechas inválidas');
       }
 
-      const diffTime = Math.abs(fechaFin - fechaInicio);
-      const noches = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const inicioUTC = Date.UTC(fechaInicio.getFullYear(), fechaInicio.getMonth(), fechaInicio.getDate());
+      const finUTC = Date.UTC(fechaFin.getFullYear(), fechaFin.getMonth(), fechaFin.getDate());
+      const noches = Math.round((finUTC - inicioUTC) / 86400000);
 
       setReservaData({
         noches,
@@ -325,7 +333,12 @@ const renderDesglosePrecios = useCallback(() => {
   // Formatear fechas de forma segura
   const formatDateSafe = (dateString) => {
     try {
-      const date = new Date(dateString);
+      const date = typeof dateString === 'string' && /^\\d{4}-\\d{2}-\\d{2}$/.test(dateString)
+        ? (() => {
+            const [year, month, day] = dateString.split('-').map(Number);
+            return new Date(year, month - 1, day);
+          })()
+        : new Date(dateString);
       if (isNaN(date.getTime())) return 'Fecha inválida';
       return date.toLocaleDateString('es-ES', {
         weekday: 'long',
